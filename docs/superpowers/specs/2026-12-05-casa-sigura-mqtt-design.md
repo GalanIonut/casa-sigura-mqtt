@@ -137,7 +137,7 @@ Fiecare subscriber are:
 - o pictogramă desenată care se schimbă cu starea: lacăt închis, lacăt deschis sau ușă deschisă la Ușa, flacără aprinsă sau tăiată la Centrală;
 - LED-uri pentru stările importante (de exemplu Alarmă, Suprasarcină, Supraîncălzire, Date lipsă) și pentru legătura cu casa;
 - grafice: la Tablou, un bargraf cu puterea totală față de limită; la Centrală, temperaturile din ultimele 3 minute, cu pragurile desenate punctat;
-- un jurnal cu ora fiecărei linii: o linie pentru fiecare mesaj primit și una pentru fiecare eveniment. Bifa „Toate mesajele primite” poate ascunde mesajele.
+- un jurnal cu ora fiecărei linii: o linie pentru fiecare mesaj primit și una pentru fiecare eveniment. După scoaterea bifei „Toate mesajele primite”, jurnalul mai scrie doar evenimentele.
 
 Ușa ascultă `usa/stare` și `prezenta`. Starea ei proprie este `DESCUIATĂ` sau `ÎNCUIATĂ`.
 - Dacă ușa e închisă și nu e nimeni acasă, se încuie automat.

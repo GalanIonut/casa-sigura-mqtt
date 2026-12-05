@@ -276,11 +276,8 @@ class CasaApp(BaseApp):
         self.mode_button.set(mode)
         self.mode_help.configure(text=MODE_HELP[mode])
         self._last_periodic = time.monotonic()
-        if mode == "Manual" and self._debounce_id is not None:
-            with contextlib.suppress(tk.TclError, ValueError):
-                self.after_cancel(self._debounce_id)
-            self._debounce_id = None
-        self._pending.clear()
+        if mode == "Manual":
+            self._drop_pending()  # între Simulare și Buclă, o modificare în curs tot pleacă
         self.log_info(f"Mod de lucru: {mode}. {MODE_HELP[mode]}")
 
     def new_acquisition(self) -> None:
@@ -301,6 +298,9 @@ class CasaApp(BaseApp):
             self.set_mode("Buclă")
         SCENARIOS[name](self.house)
         self.refresh_widgets()
+        if self.mode == "Manual":
+            self.log_info(f"Scenariu aplicat: {name}. Se trimite cu „Publică acum”.")
+            return
         self.log_info(f"Scenariu aplicat: {name}.")
         self.publish_all(f"scenariu „{name}”")
 
@@ -313,13 +313,21 @@ class CasaApp(BaseApp):
         if self._debounce_id is None and not self._closing:
             self._debounce_id = self.after(DEBOUNCE_MS, self._flush)
 
+    def _drop_pending(self) -> None:
+        if self._debounce_id is not None:
+            with contextlib.suppress(tk.TclError, ValueError):
+                self.after_cancel(self._debounce_id)
+            self._debounce_id = None
+        self._pending.clear()
+
     def _flush(self) -> None:
         self._debounce_id = None
         sensors, self._pending = self._pending, set()
-        self._publish(sensors, None)
+        if sensors:
+            self._publish(sensors, None)
 
     def publish_all(self, reason: str) -> int:
-        self._pending.clear()
+        self._drop_pending()
         return self._publish(SENSORS, reason)
 
     def _publish(self, sensors: Iterable[str], reason: str | None) -> int:
@@ -344,8 +352,11 @@ class CasaApp(BaseApp):
 
     def on_connected(self) -> None:
         self.link.publish(self.topics.status, STATUS_ONLINE, qos=1, retain=True)
-        self.publish_all("stare inițială")
         self._last_periodic = time.monotonic()
+        if self.mode == "Manual":  # în Manual valorile pleacă doar cu „Publică acum”
+            self.log_info("Mod Manual: valorile se trimit cu „Publică acum”.")
+            return
+        self.publish_all("stare inițială")
 
     def before_disconnect(self) -> None:
         # Last Will NU se trimite la o deconectare curată → anunțăm explicit.

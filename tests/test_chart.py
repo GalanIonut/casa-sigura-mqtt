@@ -39,3 +39,10 @@ def test_polyline_places_now_at_right_edge_and_drops_old_points() -> None:
     flat = polyline(pts, now=270.0, window_s=180.0, lo=0, hi=100, box=(0, 0, 180, 100))
     assert flat[:2] == [0.0, 50.0]  # punctul de la t=0 a ieșit din fereastră
     assert len(flat) == 4
+
+
+def test_value_range_ignores_non_finite_and_huge_spans() -> None:
+    assert value_range([20.0, float("nan"), float("inf")]) == value_range([20.0])
+    assert value_range([float("nan")]) == (0.0, 10.0)
+    lo, hi = value_range([-1.7e308, 1.7e308])  # întinderea ar fi infinită
+    assert (lo, hi) == (0.0, 10.0)

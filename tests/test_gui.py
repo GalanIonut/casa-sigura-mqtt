@@ -388,6 +388,16 @@ def test_publisher_manual_mode_publishes_only_on_request(
         pump=app.update,
     )
     assert "Achiziție nouă" in app.log.text()
+    pump(app, timeout=0.3)
+    drain(watcher)
+    app.apply_scenario("Supraîncălzire")  # în Manual, scenariul doar setează valorile
+    assert app.mode == "Manual"
+    app.conn.toggle()  # deconectare
+    pump(app, lambda: app.conn.link_state == "disconnected")
+    connect_app(app)  # la reconectare pleacă doar statusul
+    pump(app, timeout=1.0)
+    topics = {e.topic for e in drain(watcher) if e.kind == "message"}
+    assert topics <= {t.status}, topics
     assert_no_internal_errors(app)
 
 
@@ -629,6 +639,14 @@ def test_centrala_gui_stops_on_overheat_and_house_offline(
     assert not app.led_missing.lit and not app.led_overheat.lit
     pump(app, lambda: app.chart.drawn.get("Ambient", 0) >= 1)
     assert app.chart.series["Apă caldă"][0].last == state.temp_water
+    pub.publish(t.ambient, b'{"valoare": 1.7e308}')  # finit, dar absurd
+    pump(app, lambda: "OPRITĂ" in app.indicator.text)
+    assert app.led_overheat.lit and app.icon.kind == "flame_off"
+    assert app.chart.last["Ambient"] == 150.0  # desenat la marginea graficului
+    pub.publish(t.ambient, b'{"valoare": "multe grade"}')
+    pump(app, lambda: "Mesaj invalid" in app.log.text())
+    assert app.chart.last["Ambient"] == 150.0
+    assert_no_internal_errors(app)
     SCENARIOS["Supraîncălzire"](state)
     _publish_state(pub, t, state)
     pump(app, lambda: "OPRITĂ" in app.indicator.text)

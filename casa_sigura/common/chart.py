@@ -5,6 +5,7 @@ Separat de widget-uri ca să se poată testa direct.
 
 from __future__ import annotations
 
+import math
 from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -36,9 +37,12 @@ class TimeSeries:
 def value_range(
     values: Iterable[float], min_span: float = 10.0, pad: float = 0.1
 ) -> tuple[float, float]:
-    """Domeniul axei Y care cuprinde toate valorile, cu o margine și o întindere minimă."""
-    vals = list(values)
-    if not vals:
+    """Domeniul axei Y care cuprinde toate valorile, cu o margine și o întindere minimă.
+
+    Valorile infinite sau NaN sunt ignorate; dacă întinderea nu e finită, domeniul e implicit.
+    """
+    vals = [v for v in values if math.isfinite(v)]
+    if not vals or not math.isfinite(max(vals) - min(vals)):
         return 0.0, min_span
     lo, hi = min(vals), max(vals)
     if hi - lo < min_span:

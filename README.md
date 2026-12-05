@@ -17,7 +17,7 @@ O casă simulată publică valorile senzorilor. Trei dispozitive de siguranță,
 | Tablou electric | subscriber | La suprasarcină deconectează automat consumatorii, începând cu cel mai mare. Când pleacă toată lumea, îi deconectează pe toți cei porniți. Consumatorii esențiali (implicit frigiderul) rămân alimentați. Reconectarea poate fi manuală sau automată. |
 | Centrală | subscriber | Oprește centrala când temperatura camerei trece de 30 °C sau cea a apei calde trece de 75 °C și o repornește cu histerezis. Se oprește preventiv (fail-safe) și când nu mai primește date sau când casa se deconectează. |
 
-Fiecare subscriber are praguri reglabile din interfață, un indicator mare de stare, LED-uri și un jurnal. LED-ul „Casa” e verde cât casa e online, roșu după ce s-a deconectat și stins până sosește primul mesaj de stare. Jurnalul scrie o linie pentru fiecare mesaj primit, cu ora lui, și una pentru fiecare eveniment. Dacă scoți bifa „Toate mesajele primite”, rămân doar evenimentele.
+Fiecare subscriber are praguri reglabile din interfață, un indicator mare de stare, LED-uri și un jurnal. LED-ul „Casa” e verde cât casa e online, roșu după ce s-a deconectat și stins până sosește primul mesaj de stare. Jurnalul scrie o linie pentru fiecare mesaj primit, cu ora lui, și una pentru fiecare eveniment. După ce scoți bifa „Toate mesajele primite”, jurnalul mai scrie doar evenimentele.
 
 ### Ce se vede în ferestre
 

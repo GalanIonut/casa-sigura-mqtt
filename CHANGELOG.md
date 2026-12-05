@@ -6,12 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/ro/1.1.0/) · [SemVer](htt
 
 ## [0.3.0] - 2026-12-05
 ### Added
-- Casa are trei moduri de lucru: Simulare (achiziție nouă cu valori aleatoare la fiecare interval, apoi publicare), Buclă (republicarea valorilor curente) și Manual (butoanele „Achiziție nouă” și „Publică acum”). Un scenariu demo trece Casa din Simulare în Buclă.
+- Casa are trei moduri de lucru: Simulare (achiziție nouă cu valori aleatoare la fiecare interval, apoi publicare), Buclă (republicarea valorilor curente) și Manual (butoanele „Achiziție nouă” și „Publică acum”). Un scenariu demo trece Casa din Simulare în Buclă. În Manual, nici scenariile, nici reconectarea nu trimit valori; pleacă doar statusul casei.
 - Elemente grafice desenate din cod, fără imagini: LED-uri, pictograme de stare (lacăt, ușă deschisă, flacără), bargraf și grafic în timp.
 - Ușa: pictograma stării și LED-urile Încuiată, Ușă deschisă, Alarmă, Casa.
 - Tablou electric: bargraf cu puterea totală față de limită, LED Suprasarcină și LED-uri pe fiecare consumator (pornit în casă, releu).
 - Centrală: flacăra, LED-urile Arzător, Supraîncălzire, Date lipsă, Casa și graficul temperaturilor din ultimele 3 minute, cu pragurile.
-- Jurnalul subscriberilor scrie fiecare mesaj primit; bifa „Toate mesajele primite” lasă doar evenimentele.
+- Jurnalul subscriberilor scrie fiecare mesaj primit; după scoaterea bifei „Toate mesajele primite” se mai scriu doar evenimentele.
 - 204 teste.
 
 ### Changed

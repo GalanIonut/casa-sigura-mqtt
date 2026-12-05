@@ -23,6 +23,7 @@ from casa_sigura.common.widgets import Led, StateIcon, Waveform
 from casa_sigura.subscribers.centrala.logic import BoilerController
 
 AMBIENT, WATER = "Ambient", "Apă caldă"
+CHART_LIMITS = (-50.0, 150.0)  # valorile din afară se desenează la margine
 
 
 class CentralaApp(SubscriberApp):
@@ -111,17 +112,18 @@ class CentralaApp(SubscriberApp):
         if topic == self.topics.status:
             self.handle_status(topic, payload)
         self.log_events(self.ctrl.handle_message(self.topics, topic, payload, now))
+        self.refresh(now)  # înaintea graficului: starea afișată nu depinde de desen
         series = {self.topics.ambient: AMBIENT, self.topics.apa_calda: WATER}.get(topic)
         value = parse_float(payload) if series else None
         if series and value is not None:
-            self.chart.add(series, now, value)
+            lo, hi = CHART_LIMITS
+            self.chart.add(series, now, min(max(value, lo), hi))
             self.chart.redraw(now)
-        self.refresh(now)
 
     def on_tick(self, now: float) -> None:
         self.log_events(self.ctrl.tick(now))
-        self.chart.redraw(now)  # graficul curge și când nu vin mesaje
         self.refresh(now)
+        self.chart.redraw(now)  # graficul curge și când nu vin mesaje
 
 
 def main() -> None:

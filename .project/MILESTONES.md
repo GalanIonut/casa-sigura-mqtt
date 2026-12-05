@@ -34,10 +34,10 @@
 **Scop:** aplicațiile bifează tot ce cere PDF-ul profesoarei: date aleatoare și mod simulare în publisher, LED-uri, imagini, waveform/bargraf și jurnal cu fiecare mesaj în subscriberi.
 **Plan:** `docs/superpowers/plans/2026-12-05-m3-precizari.md`
 **Definition of Done:**
-- [ ] Publisher: moduri Simulare / Buclă / Manual, achiziție aleatoare, „Achiziție nouă”
-- [ ] Subscriberi: LED-uri, imagini de stare, bargraf (Tablou), waveform (Centrală)
-- [ ] Jurnal cu fiecare mesaj primit, cu filtru
-- [ ] Teste noi, toate verzi; ruff + mypy; verificare vizuală pe Mac
+- [x] Publisher: moduri Simulare / Buclă / Manual, achiziție aleatoare, „Achiziție nouă”
+- [x] Subscriberi: LED-uri, imagini de stare, bargraf (Tablou), waveform (Centrală)
+- [x] Jurnal cu fiecare mesaj primit, cu filtru
+- [x] Teste noi, toate verzi; ruff + mypy; verificare vizuală pe Mac
 - [ ] README/spec actualizate; review; CI verde pe 3 OS
 - [ ] Merge `--no-ff` în `main` (cu aprobare), tag v0.3.0
 **Ramura:** m3-precizari

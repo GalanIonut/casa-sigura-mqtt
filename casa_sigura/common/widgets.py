@@ -140,6 +140,7 @@ class Waveform(ctk.CTkFrame):
         self.thresholds: dict[str, tuple[float, Color]] = {}
         self.now = 0.0
         self.drawn: dict[str, int] = {}  # câte puncte s-au desenat pe fiecare serie
+        self.last: dict[str, float] = {}  # ultima valoare, și după ce iese din fereastră
         self.canvas.bind("<Configure>", lambda _e: self.redraw())
 
     def add_series(self, name: str, color: Color) -> None:
@@ -150,6 +151,7 @@ class Waveform(ctk.CTkFrame):
 
     def add(self, name: str, t: float, value: float) -> None:
         self.series[name][0].add(t, value)
+        self.last[name] = value
         self.now = max(self.now, t)
 
     def redraw(self, now: float | None = None) -> None:
@@ -199,7 +201,8 @@ class Waveform(ctk.CTkFrame):
             elif len(pts) == 2:
                 x, y = pts
                 c.create_oval(x - 3, y - 3, x + 3, y + 3, fill=resolve(color), outline="")
-            last = "—" if ts.last is None else f"{ts.last:.1f} {self.unit}"
+            latest = self.last.get(name)
+            last = "fără date" if latest is None else f"{latest:.1f} {self.unit}"
             c.create_line(x_legend, 9, x_legend + 18, 9, fill=resolve(color), width=3)
             item = c.create_text(
                 x_legend + 22, 9, text=f"{name}: {last}", anchor="w", fill=text, font=small
