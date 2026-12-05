@@ -4,6 +4,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/ro/1.1.0/) · [SemVer](htt
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05
+### Added
+- Publisher „Casa”: senzori simulați (temperatură ambientală/apă caldă, ușă, prezență, 5 consumatori), interval/QoS/retain/senzori activi, scenarii demo, Last Will + `offline` la închidere.
+- Subscriber „Ușa”: încuiere automată când nu e nimeni acasă, alarmă ușă lăsată deschisă, descuiere/încuiere manuală.
+- Subscriber „Tablou electric”: deconectare la suprasarcină (cel mai mare primul) și la plecarea din casă, consumatori esențiali, reconectare manuală/automată.
+- Subscriber „Centrală”: oprire la supraîncălzire cu histerezis, fail-safe la lipsă date sau casă deconectată.
+- Client MQTT comun neblocant cu reconectare și re-abonare; lansator cu 4 butoane.
+- ~150 de teste (logică, broker Mosquitto real, ferestre reale); CI pe Windows/macOS/Linux × Python 3.11/3.14.
+
 ## [0.0.0] - 2026-12-05
 ### Added
 - Scheletul proiectului din `_workflow`.

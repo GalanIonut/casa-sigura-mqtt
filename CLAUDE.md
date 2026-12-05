@@ -15,4 +15,14 @@ Acest proiect urmează `~/Projects/_workflow/WORKFLOW.md`.
 - Proiectul e independent: nu citi și nu refolosi alte proiecte din `~/Projects`.
 
 ## Comenzi de rulare
-<!-- completat după alegerea stack-ului: instalare, dev, teste, lint, build -->
+- Instalare: `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements-dev.txt`
+- Broker LAN: `/opt/homebrew/sbin/mosquitto -c broker/mosquitto.conf -v`
+- Lansator: `.venv/bin/python -m casa_sigura` · aplicații: `-m casa_sigura.publisher`, `-m casa_sigura.subscribers.{usa,tablou,centrala}`
+- Teste: `.venv/bin/python -m pytest` (pornesc singure Mosquitto; testele GUI deschid ferestre)
+- Lint/format/tipuri: `.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy`
+
+## Reguli de arhitectură
+- `logic.py`/`model.py` nu importă tkinter/customtkinter/paho — logică pură, testată direct.
+- Thread-ul paho nu atinge GUI-ul: evenimente prin `MqttLink.poll()` din `after()`.
+- Nu folosi în ferestre atribute cu nume de metode Tk (`state`, `title`, `config`…) — `self.state` a stricat CustomTkinter.
+- Pe macOS cu Tk 9.1: un `tk.Tk()` distrus urmat de `CTk()` în același proces crapă (bug Tk) — în teste verificarea de afișaj rulează în subproces.

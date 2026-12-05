@@ -39,9 +39,18 @@ jobs:
       - name: Instalare Mosquitto (macOS)
         if: runner.os == 'macOS'
         run: brew install mosquitto
-      - name: Instalare Mosquitto (Windows)
+      - name: Instalare Mosquitto (Windows, installerul oficial — ca în README)
         if: runner.os == 'Windows'
-        run: choco install mosquitto -y --no-progress
+        shell: pwsh
+        run: |
+          $page = Invoke-WebRequest https://mosquitto.org/download/ -UseBasicParsing
+          $url = [regex]::Match($page.Content, 'https://mosquitto\.org/files/binary/win64/mosquitto-[0-9.]+-install-windows-x64\.exe').Value
+          if (-not $url) { throw "Nu am găsit installerul Mosquitto" }
+          Write-Host "Descarc $url"
+          Invoke-WebRequest $url -OutFile mosquitto-setup.exe
+          Start-Process .\mosquitto-setup.exe -ArgumentList '/S' -Wait
+          if (-not (Test-Path "C:\Program Files\mosquitto\mosquitto.exe")) { throw "Mosquitto nu s-a instalat" }
+          Write-Host "Mosquitto instalat"
 
       - name: Dependențe
         run: |

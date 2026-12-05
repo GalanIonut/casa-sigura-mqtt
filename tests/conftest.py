@@ -51,11 +51,6 @@ class Broker:
     def __init__(self, binary: str, workdir: Path) -> None:
         self.binary = binary
         self.port = free_port()
-        self.conf = workdir / "mosquitto.conf"
-        self.conf.write_text(
-            f"listener {self.port} 127.0.0.1\nallow_anonymous true\npersistence false\n",
-            encoding="utf-8",
-        )
         self.log = workdir / "mosquitto.log"
         self.proc: subprocess.Popen[bytes] | None = None
 
@@ -66,7 +61,11 @@ class Broker:
     def start(self) -> None:
         with self.log.open("ab") as log:
             self.proc = subprocess.Popen(
-                [self.binary, "-c", str(self.conf)], stdout=log, stderr=subprocess.STDOUT
+                # Fără fișier de config: Mosquitto 2 ascultă doar pe localhost și acceptă
+                # clienți anonimi. (Pe Ubuntu, AppArmor nu-l lasă să citească config din /tmp.)
+                [self.binary, "-p", str(self.port)],
+                stdout=log,
+                stderr=subprocess.STDOUT,
             )
         deadline = time.monotonic() + 10
         while not port_open(self.port):
