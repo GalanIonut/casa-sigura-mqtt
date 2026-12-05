@@ -6,6 +6,7 @@ folosește xvfb).
 
 from __future__ import annotations
 
+import faulthandler
 import json
 import subprocess
 import sys
@@ -309,11 +310,20 @@ def test_publisher_drives_all_three_controllers_end_to_end(
     opened.append(app)
     connect_app(app)
     panel_log: list[str] = []
+    upd: list[float] = []
 
     def feed_until(cond: Callable[[], bool]) -> None:
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline and not cond():
+            # DIAG T-018: stive la fiecare 2 s dacă update() blochează
+            faulthandler.dump_traceback_later(2, repeat=True, file=sys.stderr)
+            t0 = time.monotonic()
             app.update()
+            faulthandler.cancel_dump_traceback_later()
+            dt = time.monotonic() - t0
+            upd.append(dt)
+            if dt > 1:
+                print(f"DIAG slow update {dt:.2f}s", file=sys.stderr, flush=True)
             for ev in drain(sub):
                 if ev.kind == "message":
                     now = time.monotonic()
@@ -323,6 +333,7 @@ def test_publisher_drives_all_three_controllers_end_to_end(
                         e.text for e in panel.handle_message(t, ev.topic, ev.payload, now)
                     )
             time.sleep(0.02)
+        print(f"DIAG iters={len(upd)} max_update={max(upd, default=0):.3f}s", file=sys.stderr)
         assert cond()
 
     feed_until(lambda: boiler.running and len(panel.consumers) == 5)
