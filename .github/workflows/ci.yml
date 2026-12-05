@@ -52,6 +52,16 @@ jobs:
           if (-not (Test-Path "C:\Program Files\mosquitto\mosquitto.exe")) { throw "Mosquitto nu s-a instalat" }
           Write-Host "Mosquitto instalat"
 
+      - name: Căi Tcl/Tk explicite (runner Windows; evită „Can't find a usable tk.tcl”)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tcl = Get-ChildItem "$env:pythonLocation\tcl" -Directory | Where-Object Name -match '^tcl\d' | Select-Object -First 1
+          $tk = Get-ChildItem "$env:pythonLocation\tcl" -Directory | Where-Object Name -match '^tk\d' | Select-Object -First 1
+          "TCL_LIBRARY=$($tcl.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "TK_LIBRARY=$($tk.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "TCL_LIBRARY=$($tcl.FullName)  TK_LIBRARY=$($tk.FullName)"
+
       - name: Dependențe
         run: |
           python -m pip install --upgrade pip
