@@ -13,7 +13,7 @@ Niciunul — M1 `GATA` (v0.1.0). Următorul milestone se alege cu utilizatorul.
 T-017 — texte profesionale: fără emoticoane (făcut) + rescriere cu Humanizer (README, texte din interfață, spec).
 
 ## Pasul următor exact
-Utilizatorul spune unde e scriptul Humanizer (cale/link, skill-ul de pe GitHub sau rescriere manuală după aceleași reguli); apoi rescriere README + texte GUI + spec, teste, merge cu aprobare.
+Într-o sesiune nouă (pluginul Humanizer de la blader e instalat în cont, dar se încarcă doar la pornirea sesiunii): folosește skill-ul Humanizer ca să rescrii README, textele din interfață (`casa_sigura/**/app.py`, `common/gui.py`, `launcher.py`, mesajele din `logic.py`) și spec-ul; fără emoticoane. Apoi teste + lint + mypy, verificare vizuală, commit pe `texte-profesionale`, merge în `main` doar cu aprobare.
 
 ## Blocaje / întrebări deschise
 - Numele colegilor pentru tabelul Echipa din README.
