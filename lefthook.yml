@@ -1,7 +1,13 @@
-# Hooks git locale (instalate de /new-project cu `lefthook install`).
-# T-005: adaugă comenzile de lint/format/typecheck ale stack-ului ales.
+# Hooks git locale (opționale; instalate cu `lefthook install`).
+# Folosesc mediul virtual `.venv` (macOS/Linux). Pe Windows rulați manual comenzile din README.
 pre-commit:
   parallel: true
   commands:
     secrets:
       run: gitleaks git --staged --redact --no-banner
+    lint:
+      glob: "*.py"
+      run: .venv/bin/ruff check {staged_files} && .venv/bin/ruff format --check {staged_files}
+    typecheck:
+      glob: "*.py"
+      run: .venv/bin/mypy

@@ -138,7 +138,7 @@ Fiecare subscriber are:
 
 **Tablou electric**: ascultă `consum/+` și `prezenta`. Are un releu (pornit/tăiat) pentru fiecare consumator.
 - Puterea totală a consumatorilor porniți depășește *Pmax* (implicit 3500 W) → taie consumatorii neesențiali, de la cel mai mare la cel mai mic, până se încadrează.
-- Nu e nimeni acasă → taie toți consumatorii neesențiali.
+- Nu e nimeni acasă → taie toți consumatorii neesențiali porniți (ce pornește între timp e tăiat imediat).
 - Lista de consumatori esențiali (implicit: frigider) se bifează din GUI.
 - Reconectare: manuală, pe consumator. Alternativ, automată când cauza dispare (opțiune în GUI).
 
@@ -148,7 +148,7 @@ Fiecare subscriber are:
 - Dacă nu mai primește date mai mult de *N* secunde (implicit 60), sau casa e `offline` → OPRITĂ din motive de siguranță (fail-safe).
 
 ### 5.6 Rulare în rețea
-- Mosquitto 2.x ascultă implicit **doar pe localhost**. Pentru LAN e nevoie de un fișier de config cu `listener 1883 0.0.0.0` și `allow_anonymous true`. Fișierul e livrat în repo.
+- Mosquitto 2.x ascultă implicit **doar pe localhost**. Pentru LAN e nevoie de un fișier de config cu `listener 1883` (toate interfețele, IPv4 + IPv6) și `allow_anonymous true`. Fișierul e livrat în repo.
 - Pe Windows trebuie permis portul 1883 în firewall. README-ul conține pașii.
 - **Plan B la demo:** hotspot de pe un telefon, cu toate laptopurile pe el. Plan C: totul pe un laptop cu broker local.
 

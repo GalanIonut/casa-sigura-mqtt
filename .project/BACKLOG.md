@@ -4,14 +4,24 @@
 > `[ ]` de făcut · `[~]` în lucru · `[x]` gata · `[-]` abandonată (motivul în ATTEMPTS.md)
 
 ## M0 — Spec, milestones și fundația de calitate
-- [~] T-001 Brainstorming → spec aprobat
-- [ ] T-002 Împărțire în milestones + DoD pentru fiecare (M1 = schelet publicat)
-- [ ] T-003 Alegere stack + găzduire (D-001 în DECISIONS.md)
-- [ ] T-004 Inițializare stack (schelet de cod, teste rulează local)
-- [ ] T-005 Calitate automată: lint/format/typecheck în `lefthook.yml` + jobul `test` în `.github/workflows/ci.yml`, CI verde
-- [ ] T-006 Sarcinile pentru M1
+- [x] T-001 Brainstorming → spec aprobat (varianta A)
+- [x] T-002 Plan de implementare (`docs/superpowers/plans/2026-12-05-casa-sigura-mqtt.md`)
+- [x] T-003 Alegere stack (D-001)
+- [x] T-004 Inițializare stack (pachet `casa_sigura`, pytest)
+- [x] T-005 Calitate automată: ruff + mypy + gitleaks în lefthook; CI pe 3 OS × 2 versiuni Python
 
-## M1 — Schelet publicat
-<!-- completat la T-006 -->
+## M1 — Aplicațiile complete (v0.1.0)
+- [x] T-010 Fundație comună: config, topicuri, mesaje robuste, catalog consumatori
+- [x] T-011 Logica Ușa / Tablou / Centrală + modelul Casei și scenariile demo
+- [x] T-012 MqttLink: neblocant, reconectare, re-abonare, Last Will
+- [x] T-013 GUI comun + cele 4 aplicații + lansator
+- [x] T-014 Teste de integrare (broker real) și GUI (ferestre reale)
+- [x] T-015 Verificare vizuală a ferestrelor; ajustări (scenarii sus, ferestre adaptate la ecran)
+- [~] T-016 README final, CI verde, review final, merge în `main` + tag v0.1.0 (merge cu aprobare)
 
 ## Mai târziu (idei noi — nu se încep până nu sunt mutate într-un milestone)
+- Senzor de fum/gaz + al 5-lea subscriber.
+- Autentificare/TLS pe broker.
+- Executabile `.exe`/`.app` cu PyInstaller (fără Python instalat la colegi).
+- Istoric/grafice ale valorilor.
+- Broker MQTT integrat în Python (fără instalare Mosquitto).
