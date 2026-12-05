@@ -46,7 +46,7 @@ class ConsumerRow:
 
 class TablouApp(SubscriberApp):
     ROLE = "tablou"
-    TITLE = "⚡ Tablou electric — subscriber"
+    TITLE = "Tablou electric (subscriber)"
     GEOMETRY = "900x700"
     LOG_HEIGHT = 100
 
@@ -103,7 +103,7 @@ class TablouApp(SubscriberApp):
             color = GREEN
         else:
             color = GREY
-        self.indicator.show(f"⚡ {load} W / {c.max_power_w} W", color)
+        self.indicator.show(f"{load} W / {c.max_power_w} W", color)
         presence = {None: "—", True: "da", False: "nu"}[c.present]
         suffix = f" · {len(cut)} deconectați" if cut else ""
         self.presence_label.configure(text=f"E cineva acasă: {presence}{suffix}")

@@ -18,6 +18,7 @@
 - [x] T-014 Teste de integrare (broker real) și GUI (ferestre reale)
 - [x] T-015 Verificare vizuală a ferestrelor; ajustări (scenarii sus, ferestre adaptate la ecran)
 - [x] T-016 README final, CI verde, review final, merge în `main` + tag v0.1.0
+- [x] T-017 Texte profesionale: fără emoticoane + rescriere cu Humanizer
 
 ## Mai târziu (idei noi — nu se încep până nu sunt mutate într-un milestone)
 - Senzor de fum/gaz + al 5-lea subscriber.

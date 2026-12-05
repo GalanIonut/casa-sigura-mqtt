@@ -14,7 +14,7 @@ from casa_sigura.subscribers.usa.logic import DoorController
 
 class UsaApp(SubscriberApp):
     ROLE = "usa"
-    TITLE = "🚪 Ușa — subscriber"
+    TITLE = "Ușa (subscriber)"
 
     def __init__(
         self, settings: BrokerSettings | None = None, settings_path: Path | None = None
@@ -52,9 +52,10 @@ class UsaApp(SubscriberApp):
             wraplength=320,
             anchor="w",
             text=(
-                "Reguli:\n• ușa închisă și nimeni acasă → se încuie automat\n"
-                "• ușa deschisă prea mult → alarmă; se încuie imediat ce se închide\n"
-                "• deschiderea ușii → descuiată"
+                "Reguli:\n• Dacă ușa e închisă și nu e nimeni acasă, se încuie automat.\n"
+                "• Dacă ușa stă deschisă prea mult, pornește alarma, iar ușa se încuie "
+                "imediat ce se închide.\n"
+                "• Când ușa se deschide, se descuie automat."
             ),
         ).pack(anchor="w", padx=12, pady=8)
         self.refresh()
@@ -62,15 +63,15 @@ class UsaApp(SubscriberApp):
     def refresh(self, now: float | None = None) -> None:
         c = self.ctrl
         if c.locked:
-            self.indicator.show("🔒 ÎNCUIATĂ", GREEN)
+            self.indicator.show("ÎNCUIATĂ", GREEN)
         elif c.door_open:
-            self.indicator.show("🚪 DESCHISĂ", ORANGE)
+            self.indicator.show("DESCHISĂ", ORANGE)
         elif c.door_open is None:
-            self.indicator.show("— fără date —", GREY)
+            self.indicator.show("FĂRĂ DATE", GREY)
         else:
-            self.indicator.show("🔓 DESCUIATĂ", ORANGE)
+            self.indicator.show("DESCUIATĂ", ORANGE)
         self.alarm_label.configure(
-            text="⚠ ALARMĂ: ușă lăsată deschisă!" if c.alarm else "", text_color=RED
+            text="ALARMĂ: ușă lăsată deschisă" if c.alarm else "", text_color=RED
         )
         door = {None: "—", True: "deschisă", False: "închisă"}[c.door_open]
         opened_at = c.opened_at

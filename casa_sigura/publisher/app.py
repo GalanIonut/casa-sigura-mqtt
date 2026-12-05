@@ -32,7 +32,7 @@ DEBOUNCE_MS = 200
 
 class CasaApp(BaseApp):
     ROLE = "casa"
-    TITLE = "🏠 Casa — publisher"
+    TITLE = "Casa (publisher)"
     GEOMETRY = "920x720"
     LOG_HEIGHT = 90
 
@@ -276,7 +276,7 @@ class CasaApp(BaseApp):
         if reason is None:
             for m in msgs:
                 short = m.topic.removeprefix(self.topics.prefix + "/")
-                self.log_info(f"→ {short}: {m.payload.decode('utf-8')}")
+                self.log_info(f"Trimis {short}: {m.payload.decode('utf-8')}")
         elif ok and reason != "periodic":
             self.log_info(f"Publicat {ok} mesaje ({reason}).")
         return ok
