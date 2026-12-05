@@ -14,7 +14,7 @@ from casa_sigura.subscribers.centrala.logic import BoilerController
 
 class CentralaApp(SubscriberApp):
     ROLE = "centrala"
-    TITLE = "🔥 Centrală — subscriber"
+    TITLE = "Centrală — subscriber"
 
     def __init__(
         self, settings: BrokerSettings | None = None, settings_path: Path | None = None
@@ -51,9 +51,9 @@ class CentralaApp(SubscriberApp):
     def refresh(self, now: float | None = None) -> None:
         c = self.ctrl
         if c.running:
-            self.indicator.show("🔥 PORNITĂ", GREEN)
+            self.indicator.show("PORNITĂ", GREEN)
         else:
-            self.indicator.show("⛔ OPRITĂ", RED)
+            self.indicator.show("OPRITĂ", RED)
         self.reason_label.configure(text=f"Motiv: {c.reason}")
         amb = "—" if c.ambient is None else f"{c.ambient:.1f} °C"
         water = "—" if c.water is None else f"{c.water:.1f} °C"

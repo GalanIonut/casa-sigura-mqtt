@@ -4,22 +4,23 @@
 
 **Actualizat:** 2026-12-05
 **Versiune curentă:** v0.1.0
-**Ramura:** main
+**Ramura:** texte-profesionale
 
 ## Milestone activ
 Niciunul — M1 `GATA` (v0.1.0). Următorul milestone se alege cu utilizatorul.
 
 ## Sarcina în lucru (una singură)
-Niciuna.
+T-017 — texte profesionale: fără emoticoane (făcut) + rescriere cu Humanizer (README, texte din interfață, spec).
 
 ## Pasul următor exact
-Completează tabelul Echipa din README cu numele colegilor (când le dă utilizatorul); repetiție de demo pe 4 laptopuri după README.
+Utilizatorul spune unde e scriptul Humanizer (cale/link, skill-ul de pe GitHub sau rescriere manuală după aceleași reguli); apoi rescriere README + texte GUI + spec, teste, merge cu aprobare.
 
 ## Blocaje / întrebări deschise
 - Numele colegilor pentru tabelul Echipa din README.
 - De întrebat profesorul: rolurile publisher/subscriber par inversate în enunț (secțiunea 7 din spec).
 
 ## Ultimele lucruri făcute
+- 2026-12-05: demo complet rulat pe Mac (toți pașii din README OK); emoticoanele scoase din aplicații, README și spec.
 - 2026-12-05: merge `m1-aplicatii` → `main` (`--no-ff`), tag v0.1.0, cu aprobarea utilizatorului.
 - 2026-12-05: review final reparat (6 constatări), 169 de teste; CI verde pe toate cele 6 joburi, 3 rulări consecutive.
 - 2026-12-05: cele 4 aplicații + lansator implementate; ~150 de teste (logică, broker real, GUI real); CI pe 3 OS.

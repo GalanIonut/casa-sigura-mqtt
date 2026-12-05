@@ -10,10 +10,10 @@ import customtkinter as ctk
 from casa_sigura import __version__
 
 APPS: tuple[tuple[str, str, str], ...] = (
-    ("🏠 Casa (publisher)", "casa_sigura.publisher", "Senzori simulați: publică datele"),
-    ("🚪 Ușa", "casa_sigura.subscribers.usa", "Încuiere automată"),
-    ("⚡ Tablou electric", "casa_sigura.subscribers.tablou", "Deconectarea consumatorilor"),
-    ("🔥 Centrală", "casa_sigura.subscribers.centrala", "Oprire la supraîncălzire"),
+    ("Casa (publisher)", "casa_sigura.publisher", "Senzori simulați: publică datele"),
+    ("Ușa", "casa_sigura.subscribers.usa", "Încuiere automată"),
+    ("Tablou electric", "casa_sigura.subscribers.tablou", "Deconectarea consumatorilor"),
+    ("Centrală", "casa_sigura.subscribers.centrala", "Oprire la supraîncălzire"),
 )
 
 

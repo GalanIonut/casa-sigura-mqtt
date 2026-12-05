@@ -1,4 +1,4 @@
-# 🏠 Casa Sigură MQTT
+# Casa Sigură MQTT
 
 Aplicație IoT pentru **asigurarea securității locuinței**, realizată prin protocolul **MQTT**.
 Proiect la disciplina *Internetul Dispozitivelor Inteligente (IDI)*, **tema 13**.
@@ -14,10 +14,10 @@ O „casă” simulată publică valorile senzorilor. Trei dispozitive de sigura
 
 | Aplicație | Rol MQTT | Ce face |
 |---|---|---|
-| **🏠 Casa** | publisher | Panou cu senzori simulați: temperatura camerei, temperatura apei calde, ușa, prezența în casă, consumatorii electrici. Setezi valorile din interfață, apoi intervalul de publicare, QoS, retain și ce senzori sunt activi. Are butoane de scenarii demo. |
-| **🚪 Ușa** | subscriber | Încuie automat ușa când e închisă și nu e nimeni acasă. Dă alarmă dacă ușa rămâne deschisă prea mult, apoi se încuie imediat ce se închide. Are butoane manuale „Descuie”/„Încuie”. |
-| **⚡ Tablou electric** | subscriber | Deconectează automat consumatorii la suprasarcină (întâi pe cel mai mare) sau, când pleacă toată lumea, pe cei porniți. Consumatorii esențiali (implicit frigiderul) nu sunt tăiați. Reconectarea e manuală sau automată. |
-| **🔥 Centrală** | subscriber | Oprește centrala dacă temperatura ambientală (> 30 °C) sau a apei calde (> 75 °C) depășește pragul. Repornește cu histerezis. Se oprește și dacă nu mai primește date sau dacă se deconectează casa (fail-safe). |
+| **Casa** | publisher | Panou cu senzori simulați: temperatura camerei, temperatura apei calde, ușa, prezența în casă, consumatorii electrici. Setezi valorile din interfață, apoi intervalul de publicare, QoS, retain și ce senzori sunt activi. Are butoane de scenarii demo. |
+| **Ușa** | subscriber | Încuie automat ușa când e închisă și nu e nimeni acasă. Dă alarmă dacă ușa rămâne deschisă prea mult, apoi se încuie imediat ce se închide. Are butoane manuale „Descuie”/„Încuie”. |
+| **Tablou electric** | subscriber | Deconectează automat consumatorii la suprasarcină (întâi pe cel mai mare) sau, când pleacă toată lumea, pe cei porniți. Consumatorii esențiali (implicit frigiderul) nu sunt tăiați. Reconectarea e manuală sau automată. |
+| **Centrală** | subscriber | Oprește centrala dacă temperatura ambientală (> 30 °C) sau a apei calde (> 75 °C) depășește pragul. Repornește cu histerezis. Se oprește și dacă nu mai primește date sau dacă se deconectează casa (fail-safe). |
 
 Fiecare subscriber are praguri setabile din interfață, un indicator mare de stare, starea casei (online/offline) și un jurnal de evenimente.
 
@@ -25,10 +25,10 @@ Fiecare subscriber are praguri setabile din interfață, un indicator mare de st
 
 ```mermaid
 flowchart LR
-    P["🏠 Casa<br/>(publisher)"] -- MQTT --> B[("Broker<br/>Mosquitto :1883")]
-    B -- "usa/stare, prezenta, status" --> U["🚪 Ușa"]
-    B -- "consum/+, prezenta, status" --> T["⚡ Tablou electric"]
-    B -- "temperatura/#, status" --> C["🔥 Centrală"]
+    P["Casa<br/>(publisher)"] -- MQTT --> B[("Broker<br/>Mosquitto :1883")]
+    B -- "usa/stare, prezenta, status" --> U["Ușa"]
+    B -- "consum/+, prezenta, status" --> T["Tablou electric"]
+    B -- "temperatura/#, status" --> C["Centrală"]
 ```
 
 Comunicarea este **unidirecțională**: casa publică, dispozitivele ascultă și reacționează local.
@@ -86,7 +86,7 @@ python3 -m venv .venv
 
 Brokerul rulează pe **un singur laptop**. Ceilalți se conectează la el prin IP. Pentru testat singur, rulează-l local și folosește `localhost`.
 
-> ⚠️ Mosquitto 2.x ascultă implicit **doar pe localhost**. Pentru rețea folosește configul din repo: [`broker/mosquitto.conf`](broker/mosquitto.conf).
+> **Atenție:** Mosquitto 2.x ascultă implicit **doar pe localhost**. Pentru rețea folosește configul din repo: [`broker/mosquitto.conf`](broker/mosquitto.conf).
 
 **macOS:**
 ```bash
@@ -123,10 +123,10 @@ Cel mai simplu e **lansatorul**: o fereastră cu 4 butoane, câte unul pentru fi
 Sau direct, fiecare aplicație (pe Windows înlocuiește `.venv/bin/python` cu `.venv\Scripts\python`):
 
 ```bash
-.venv/bin/python -m casa_sigura.publisher              # 🏠 Casa
-.venv/bin/python -m casa_sigura.subscribers.usa        # 🚪 Ușa
-.venv/bin/python -m casa_sigura.subscribers.tablou     # ⚡ Tablou electric
-.venv/bin/python -m casa_sigura.subscribers.centrala   # 🔥 Centrală
+.venv/bin/python -m casa_sigura.publisher              # Casa
+.venv/bin/python -m casa_sigura.subscribers.usa        # Ușa
+.venv/bin/python -m casa_sigura.subscribers.tablou     # Tablou electric
+.venv/bin/python -m casa_sigura.subscribers.centrala   # Centrală
 ```
 
 În fiecare fereastră scrie IP-ul brokerului (sau `localhost`) și apasă **Conectare**. Ultimele setări sunt ținute minte în `~/.casa_sigura.json`. Toate aplicațiile trebuie să aibă **același prefix**.
@@ -143,8 +143,8 @@ mosquitto_sub -h <IP_BROKER> -t "idi13/#" -v
 ## Scenariu de demo (4 laptopuri)
 
 1. Laptopul 1 pornește brokerul și **Casa**. Laptopurile 2–4 pornesc câte un subscriber. Toți se conectează la IP-ul laptopului 1.
-2. **Supraîncălzire** (buton în Casa): Centrala trece pe ⛔ **OPRITĂ**. La **Normal** repornește.
-3. **Plecat de acasă:** Ușa se 🔒 **încuie**, Tabloul taie tot ce e pornit, în afară de frigider (aici televizorul). Ce pornește cât nu e nimeni acasă e tăiat imediat.
+2. **Supraîncălzire** (buton în Casa): Centrala trece pe **OPRITĂ**. La **Normal** repornește.
+3. **Plecat de acasă:** Ușa se **încuie**, Tabloul taie tot ce e pornit, în afară de frigider (aici televizorul). Ce pornește cât nu e nimeni acasă e tăiat imediat.
 4. **Suprasarcină** (fier + aragaz + aer condiționat + frigider = 4850 W > 3500 W): Tabloul deconectează fierul de călcat (cel mai mare) și rămân 2850 W.
 5. **Ușă lăsată deschisă:** deschide ușa din Casa și așteaptă pragul (30 s; se poate micșora din Ușa). Apare alarma.
 6. **Casa pică:** închide fereastra Casa. Toți subscriberii afișează „Casa: DECONECTATĂ”, iar centrala se oprește preventiv.

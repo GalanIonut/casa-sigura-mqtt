@@ -32,7 +32,7 @@ DEBOUNCE_MS = 200
 
 class CasaApp(BaseApp):
     ROLE = "casa"
-    TITLE = "🏠 Casa — publisher"
+    TITLE = "Casa — publisher"
     GEOMETRY = "920x720"
     LOG_HEIGHT = 90
 

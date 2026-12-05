@@ -46,7 +46,7 @@ Echipa are 4 studenți și primește **notă comună**. Scopul este un sistem in
 
 | | Abordare | Avantaje | Dezavantaje |
 |---|---|---|---|
-| **A ✅** | 1 publisher și 3 subscriberi **diferiți** (ușă, tablou, centrală), cu modul comun | demo clar, munca se împarte natural la 4, acoperă toate exemplele din enunț | puțin mai mult cod decât B |
+| **A (aleasă)** | 1 publisher și 3 subscriberi **diferiți** (ușă, tablou, centrală), cu modul comun | demo clar, munca se împarte natural la 4, acoperă toate exemplele din enunț | puțin mai mult cod decât B |
 | B | 1 publisher și 1 subscriber generic cu 3 tab-uri, rulat pe 3 laptopuri | cel mai puțin cod | trei laptopuri identice arată redundant; munca e greu de împărțit |
 | C | fiecare student face o pereche completă publisher + subscriber | fiecare e independent | dublu de muncă; nu e un sistem integrat; nu se potrivește cu nota comună |
 

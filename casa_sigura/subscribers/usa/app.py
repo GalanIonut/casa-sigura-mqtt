@@ -14,7 +14,7 @@ from casa_sigura.subscribers.usa.logic import DoorController
 
 class UsaApp(SubscriberApp):
     ROLE = "usa"
-    TITLE = "🚪 Ușa — subscriber"
+    TITLE = "Ușa — subscriber"
 
     def __init__(
         self, settings: BrokerSettings | None = None, settings_path: Path | None = None
@@ -62,15 +62,15 @@ class UsaApp(SubscriberApp):
     def refresh(self, now: float | None = None) -> None:
         c = self.ctrl
         if c.locked:
-            self.indicator.show("🔒 ÎNCUIATĂ", GREEN)
+            self.indicator.show("ÎNCUIATĂ", GREEN)
         elif c.door_open:
-            self.indicator.show("🚪 DESCHISĂ", ORANGE)
+            self.indicator.show("DESCHISĂ", ORANGE)
         elif c.door_open is None:
             self.indicator.show("— fără date —", GREY)
         else:
-            self.indicator.show("🔓 DESCUIATĂ", ORANGE)
+            self.indicator.show("DESCUIATĂ", ORANGE)
         self.alarm_label.configure(
-            text="⚠ ALARMĂ: ușă lăsată deschisă!" if c.alarm else "", text_color=RED
+            text="ALARMĂ: ușă lăsată deschisă!" if c.alarm else "", text_color=RED
         )
         door = {None: "—", True: "deschisă", False: "închisă"}[c.door_open]
         opened_at = c.opened_at
