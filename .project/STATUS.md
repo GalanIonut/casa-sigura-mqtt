@@ -10,10 +10,10 @@
 M3 — Conformitate cu „Precizări proiect IDI” (vezi `MILESTONES.md`, plan `docs/superpowers/plans/2026-12-05-m3-precizari.md`).
 
 ## Sarcina în lucru (una singură)
-T-026 — documentație, verificare vizuală, review, CI, versiunea 0.3.0.
+Niciuna. M3 e gata pe `m3-precizari` (v0.3.0 în cod) și așteaptă aprobarea pentru merge.
 
 ## Pasul următor exact
-T-026: README și spec (modurile de lucru, LED-uri, pictograme, grafice, jurnal) în stilul Humanizer, fără emoticoane; verificare vizuală pe Mac a celor 4 ferestre; review (opus); push și CI pe 3 OS; versiunea 0.3.0 + CHANGELOG. Apoi cere aprobare pentru merge `m3-precizari` → `main` și tag v0.3.0.
+Cu aprobarea utilizatorului: merge `m3-precizari` → `main` (`--no-ff`), tag `v0.3.0`, push `main` și tag (tag-ul pornește workflow-ul Release cu executabilele). Verifică întâi că ultimul CI pe `m3-precizari` e verde (`gh run list --branch m3-precizari`).
 
 ## Blocaje / întrebări deschise
 - Testul manual în rețea (executabil pe alt laptop → broker pe Mac) e la utilizator; Claude nu l-a rulat.
@@ -21,6 +21,7 @@ T-026: README și spec (modurile de lucru, LED-uri, pictograme, grafice, jurnal)
 - De întrebat profesorul: rolurile publisher/subscriber par inversate în enunț (secțiunea 7 din spec).
 
 ## Ultimele lucruri făcute
+- 2026-12-05: T-024 și T-026 gata: widget-urile în cei 3 subscriberi, verificare vizuală pe Mac (2 defecte de aranjare la Centrală reparate), README/spec/CHANGELOG, v0.3.0; review (opus): 0 critice, 2 importante reparate (Manual publica la reconectare și la scenarii; o valoare extremă bloca indicatorii Centralei), apoi APROBAT; 206 teste, ruff și mypy verzi; CI verde pe 3 OS.
 - 2026-12-05: T-022…T-025 gata pe `m3-precizari`: modurile Simulare/Buclă/Manual cu date aleatoare, widget-uri desenate (LED, bargraf, waveform, pictograme), integrate în cei 3 subscriberi, jurnal cu fiecare mesaj primit; 204 teste, ruff și mypy verzi.
 - 2026-12-05: PDF-ul „Precizări proiect IDI” comparat cu v0.2.0: 7 lipsuri; utilizatorul a aprobat M3.
 - 2026-12-05: merge `m2-executabile` → `main` (`--no-ff`), tag v0.2.0, cu aprobarea utilizatorului; 178 de teste, ruff și mypy verzi pe rezultat; Release v0.2.0 publicat cu cele 8 executabile.

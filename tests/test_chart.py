@@ -46,3 +46,4 @@ def test_value_range_ignores_non_finite_and_huge_spans() -> None:
     assert value_range([float("nan")]) == (0.0, 10.0)
     lo, hi = value_range([-1.7e308, 1.7e308])  # întinderea ar fi infinită
     assert (lo, hi) == (0.0, 10.0)
+    assert value_range([0.0, 1.7e308]) == (0.0, 10.0)  # marginea ar ieși din float

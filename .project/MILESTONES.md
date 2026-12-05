@@ -38,6 +38,6 @@
 - [x] Subscriberi: LED-uri, imagini de stare, bargraf (Tablou), waveform (Centrală)
 - [x] Jurnal cu fiecare mesaj primit, cu filtru
 - [x] Teste noi, toate verzi; ruff + mypy; verificare vizuală pe Mac
-- [ ] README/spec actualizate; review; CI verde pe 3 OS
+- [x] README/spec actualizate; review; CI verde pe 3 OS
 - [ ] Merge `--no-ff` în `main` (cu aprobare), tag v0.3.0
 **Ramura:** m3-precizari

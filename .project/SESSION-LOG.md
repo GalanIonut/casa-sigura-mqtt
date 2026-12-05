@@ -2,6 +2,13 @@
 
 > O intrare pe sesiune, cea mai nouă sus.
 
+## 2026-12-05 (M3)
+- PDF-ul „Precizări proiect IDI” comparat cu v0.2.0: 7 lipsuri; M3 aprobat de utilizator și implementat pe `m3-precizari` (T-022…T-026).
+- Casa: moduri Simulare (achiziție aleatoare la fiecare interval), Buclă, Manual („Achiziție nouă”, „Publică acum”). Subscriberi: LED-uri, pictograme desenate pe Canvas, bargraf (Tablou), grafic în timp (Centrală), jurnal cu fiecare mesaj primit.
+- Verificare vizuală pe Mac: graficul Centralei cerea derulare și eticheta „acum” era tăiată; reparate.
+- Review (opus): Manual publica singur la reconectare și la scenarii; o valoare finită dar uriașă (1.7e308) arunca NaN în desen și, pentru că graficul se desena înaintea `refresh()`, indicatorii rămâneau pe PORNITĂ. Reparate cu teste; re-review APROBAT.
+- Decizie: Manual păstrează două butoane („Achiziție nouă”, apoi „Publică acum”) pentru cerința „achiziție nouă la publicarea la cerere”.
+
 ## 2026-12-05
 - Proiect creat din `_workflow` (v0.0.0).
 - Brainstorming tema 13 IDI: ales varianta A (1 publisher + 3 subscriberi diferiți), notă comună, Mac + Windows.

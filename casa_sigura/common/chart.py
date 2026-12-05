@@ -42,14 +42,17 @@ def value_range(
     Valorile infinite sau NaN sunt ignorate; dacă întinderea nu e finită, domeniul e implicit.
     """
     vals = [v for v in values if math.isfinite(v)]
-    if not vals or not math.isfinite(max(vals) - min(vals)):
+    if not vals:
         return 0.0, min_span
     lo, hi = min(vals), max(vals)
     if hi - lo < min_span:
         mid = (hi + lo) / 2
         lo, hi = mid - min_span / 2, mid + min_span / 2
     margin = (hi - lo) * pad
-    return lo - margin, hi + margin
+    lo, hi = lo - margin, hi + margin
+    if not math.isfinite(hi - lo):  # marginea a depășit limita float
+        return 0.0, min_span
+    return lo, hi
 
 
 def scale_y(value: float, lo: float, hi: float, top: float, bottom: float) -> float:
