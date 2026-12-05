@@ -24,10 +24,11 @@
 ## M2 — Executabile pentru demo (v0.2.0)
 - [x] T-019 Stratul `build_tools/` + build PyInstaller local, verificat pe Mac (plan: Task 1–2)
 - [x] T-020 Workflow de release Windows + macOS, cu verificarea executabilelor (plan: Task 3)
-- [ ] T-021 README „Demo fără instalare”, versiunea 0.2.0, CHANGELOG; release cu aprobare (plan: Task 4)
+- [x] T-021 README „Demo fără instalare”, versiunea 0.2.0, CHANGELOG; release cu aprobare (plan: Task 4)
 
 ## Mai târziu (idei noi — nu se încep până nu sunt mutate într-un milestone)
 - Senzor de fum/gaz + al 5-lea subscriber.
 - Autentificare/TLS pe broker.
 - Istoric/grafice ale valorilor.
 - Broker MQTT integrat în Python (fără instalare Mosquitto) și lansator împachetat (respinse pentru M2).
+- Minore amânate din review-ul M2: filtrul `paths` din `release.yml` fără `casa_sigura/**`, `requirements.txt`, `pyproject.toml`; note de release goale dacă lipsește secțiunea din CHANGELOG; bundle id/versiune în Info.plist; teste pentru codurile de ieșire din `build.main()`/`smoke.main()`; verificarea de 10 s nu prinde excepțiile din callback-urile Tk.
