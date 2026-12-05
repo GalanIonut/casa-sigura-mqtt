@@ -1,0 +1,7 @@
+# Hooks git locale (instalate de /new-project cu `lefthook install`).
+# T-005: adaugă comenzile de lint/format/typecheck ale stack-ului ales.
+pre-commit:
+  parallel: true
+  commands:
+    secrets:
+      run: gitleaks git --staged --redact --no-banner
