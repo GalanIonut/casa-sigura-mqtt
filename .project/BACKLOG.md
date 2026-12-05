@@ -26,6 +26,13 @@
 - [x] T-020 Workflow de release Windows + macOS, cu verificarea executabilelor (plan: Task 3)
 - [x] T-021 README „Demo fără instalare”, versiunea 0.2.0, CHANGELOG; release cu aprobare (plan: Task 4)
 
+## M3 — Conformitate cu precizările (v0.3.0)
+- [~] T-022 Publisher: moduri Simulare/Buclă/Manual + achiziție aleatoare
+- [ ] T-023 Widget-uri comune: LED, bargraf, waveform, imagini de stare
+- [ ] T-024 Subscriberi: LED-uri, imagini, grafice
+- [ ] T-025 Jurnal cu fiecare mesaj primit
+- [ ] T-026 Documentație, verificare vizuală, review, CI
+
 ## Mai târziu (idei noi — nu se încep până nu sunt mutate într-un milestone)
 - Senzor de fum/gaz + al 5-lea subscriber.
 - Autentificare/TLS pe broker.

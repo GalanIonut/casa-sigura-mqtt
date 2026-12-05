@@ -4,16 +4,16 @@
 
 **Actualizat:** 2026-12-05
 **Versiune curentă:** v0.2.0
-**Ramura:** main
+**Ramura:** m3-precizari
 
 ## Milestone activ
-Niciunul — M2 `GATA` (v0.2.0, GitHub Release cu 8 executabile). Următorul milestone se alege cu utilizatorul.
+M3 — Conformitate cu „Precizări proiect IDI” (vezi `MILESTONES.md`, plan `docs/superpowers/plans/2026-12-05-m3-precizari.md`).
 
 ## Sarcina în lucru (una singură)
-Niciuna.
+T-022 — publisher: moduri Simulare/Buclă/Manual și achiziție aleatoare.
 
 ## Pasul următor exact
-Alege cu utilizatorul următorul lucru: minorele amânate din review-ul M2 (BACKLOG „Mai târziu”) sau un milestone nou.
+Implementează T-022 conform planului M3 (model.acquire + modurile din CasaApp + teste), apoi T-023…T-026 în ordine.
 
 ## Blocaje / întrebări deschise
 - Testul manual în rețea (executabil pe alt laptop → broker pe Mac) e la utilizator; Claude nu l-a rulat.
@@ -21,6 +21,7 @@ Alege cu utilizatorul următorul lucru: minorele amânate din review-ul M2 (BACK
 - De întrebat profesorul: rolurile publisher/subscriber par inversate în enunț (secțiunea 7 din spec).
 
 ## Ultimele lucruri făcute
+- 2026-12-05: PDF-ul „Precizări proiect IDI” comparat cu v0.2.0: 7 lipsuri; utilizatorul a aprobat M3.
 - 2026-12-05: merge `m2-executabile` → `main` (`--no-ff`), tag v0.2.0, cu aprobarea utilizatorului; 178 de teste, ruff și mypy verzi pe rezultat; Release v0.2.0 publicat cu cele 8 executabile.
 - 2026-12-05: M2 implementat pe `m2-executabile`: `build_tools/` + PyInstaller (4 `.app` locale OK), workflow Release verde pe Windows și macOS (8 executabile verificate), README „Demo fără instalare”, v0.2.0; review final (opus): 0 critice, 2 importante reparate.
 - 2026-12-05: M2 planificat — 4 executabile Windows/macOS prin PyInstaller și CI; brokerul Mosquitto rămâne pe Mac-ul utilizatorului (spec + plan aprobate de utilizator).
