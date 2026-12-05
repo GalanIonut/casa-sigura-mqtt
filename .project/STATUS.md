@@ -4,22 +4,23 @@
 
 **Actualizat:** 2026-12-05
 **Versiune curentă:** v0.1.0
-**Ramura:** texte-profesionale
+**Ramura:** main
 
 ## Milestone activ
 Niciunul — M1 `GATA` (v0.1.0). Următorul milestone se alege cu utilizatorul.
 
 ## Sarcina în lucru (una singură)
-Niciuna — T-017 `GATA` pe ramura `texte-profesionale` (împinsă pe GitHub).
+T-018 — stabilizarea testului `test_publisher_drives_all_three_controllers_end_to_end` în CI, într-o sesiune separată, pe ramura ei.
 
 ## Pasul următor exact
-Cu aprobarea utilizatorului: merge `texte-profesionale` → `main` (`--no-ff`) și push. Apoi se alege cu utilizatorul următorul milestone (idei în BACKLOG „Mai târziu”).
+Așteaptă rezultatul sesiunii T-018 (cauza instabilității, reparația, CI verde de 3 ori). Merge în `main` doar cu aprobarea utilizatorului. Apoi se alege cu utilizatorul următorul milestone (idei în BACKLOG „Mai târziu”).
 
 ## Blocaje / întrebări deschise
 - Numele colegilor pentru tabelul Echipa din README.
 - De întrebat profesorul: rolurile publisher/subscriber par inversate în enunț (secțiunea 7 din spec).
 
 ## Ultimele lucruri făcute
+- 2026-12-05: merge `texte-profesionale` → `main` (`--no-ff`), cu aprobarea utilizatorului; CI verde pe ramură.
 - 2026-12-05: T-017 gata — README, spec și textele din interfață rescrise cu Humanizer; review APROBAT; 169 de teste, ruff și mypy verzi.
 - 2026-12-05: demo complet rulat pe Mac (toți pașii din README OK); emoticoanele scoase din aplicații, README și spec.
 - 2026-12-05: merge `m1-aplicatii` → `main` (`--no-ff`), tag v0.1.0, cu aprobarea utilizatorului.
