@@ -186,14 +186,14 @@ class MqttLink:
         if not self._is_current(client):
             return
         self._connected.clear()
-        self._events.put(LinkEvent("disconnected", detail="conexiune pierdută — reîncerc…"))
+        self._events.put(LinkEvent("disconnected", detail="conexiune pierdută, reîncerc…"))
 
     def _on_connect_fail(self, client: mqtt.Client, userdata: Any) -> None:
         if not self._is_current(client):
             return
         s = self.settings
         where = f"{s.host}:{s.port}" if s else "broker"
-        self._events.put(LinkEvent("error", detail=f"Nu mă pot conecta la {where} — reîncerc…"))
+        self._events.put(LinkEvent("error", detail=f"Nu mă pot conecta la {where}, reîncerc…"))
 
     def _on_message(self, client: mqtt.Client, userdata: Any, message: mqtt.MQTTMessage) -> None:
         if not self._is_current(client):

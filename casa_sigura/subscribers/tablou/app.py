@@ -46,7 +46,7 @@ class ConsumerRow:
 
 class TablouApp(SubscriberApp):
     ROLE = "tablou"
-    TITLE = "Tablou electric — subscriber"
+    TITLE = "Tablou electric (subscriber)"
     GEOMETRY = "900x700"
     LOG_HEIGHT = 100
 

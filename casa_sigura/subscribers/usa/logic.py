@@ -48,7 +48,7 @@ class DoorController:
             self._opened_at = now
             if self.locked:
                 self.locked = False
-                return [info("Ușa a fost deschisă — încuietoarea este acum descuiată.")]
+                return [info("Ușa a fost deschisă, deci încuietoarea este acum descuiată.")]
             return [info("Ușa s-a deschis.")]
         self._opened_at = None
         events = [info("Ușa s-a închis.")]
@@ -69,7 +69,7 @@ class DoorController:
         if self.door_open is False:
             events += self._lock("nu este nimeni acasă")
         elif self.door_open:
-            events.append(warn("Nu este nimeni acasă, dar ușa este deschisă!"))
+            events.append(warn("Nu este nimeni acasă, dar ușa este deschisă."))
         return events
 
     def tick(self, now: float) -> list[Event]:
@@ -80,7 +80,7 @@ class DoorController:
             and now - self._opened_at >= self.open_alarm_s
         ):
             self.alarm = True
-            return [alarm(f"ALARMĂ: ușa este deschisă de peste {self.open_alarm_s:g} s!")]
+            return [alarm(f"ALARMĂ: ușa este deschisă de peste {self.open_alarm_s:g} s.")]
         return []
 
     def unlock_manual(self, now: float) -> list[Event]:

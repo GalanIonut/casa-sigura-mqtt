@@ -255,7 +255,7 @@ class BaseApp(ctk.CTk):
         ctk.set_appearance_mode("system")
         ctk.set_default_color_theme("blue")
         super().__init__()
-        self.title(f"{self.TITLE} — Casa Sigură MQTT")
+        self.title(f"{self.TITLE} · Casa Sigură MQTT")
         self.geometry(fit_geometry(self.GEOMETRY, *self._screen_size()))
         self.minsize(640, 460)
         self._settings_path = settings_path
@@ -361,7 +361,7 @@ class BaseApp(ctk.CTk):
         elif ev.kind == "disconnected":
             if self.link.active:
                 self.conn.set_state("connecting", ev.detail)
-                self.log.add("warn", f"Conexiunea cu brokerul s-a pierdut ({where}) — reîncerc…")
+                self.log.add("warn", f"Conexiunea cu brokerul s-a pierdut ({where}). Reîncerc…")
         elif ev.kind == "error":
             if self.link.active:
                 self.conn.set_state("error", ev.detail, busy=True)

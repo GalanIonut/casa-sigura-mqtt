@@ -14,7 +14,7 @@ from casa_sigura.subscribers.centrala.logic import BoilerController
 
 class CentralaApp(SubscriberApp):
     ROLE = "centrala"
-    TITLE = "Centrală — subscriber"
+    TITLE = "Centrală (subscriber)"
 
     def __init__(
         self, settings: BrokerSettings | None = None, settings_path: Path | None = None
