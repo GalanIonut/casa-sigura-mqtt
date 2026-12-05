@@ -76,7 +76,8 @@ Echipa a ales varianta A pe 2026-12-05.
 ```
 casa_sigura/
   common/        config (broker, prefix), topicuri, format mesaje,
-                 client MQTT comun, temă GUI comună (culori, fonturi, panou conexiune, jurnal)
+                 client MQTT comun, temă GUI comună (culori, fonturi, panou conexiune, jurnal),
+                 LED-uri, pictograme și grafice desenate pe Canvas (widgets.py; calculele în chart.py)
   publisher/     aplicația „Casa”
   subscribers/
     usa/         logica (reguli pure) + GUI
@@ -118,18 +119,25 @@ Interfața are trei zone:
    - QoS (0, 1 sau 2);
    - retain pornit sau oprit;
    - senzorii activi.
+4. Modul de lucru, ales dintr-un comutator:
+   - Simulare (implicit): la fiecare interval, Casa face o achiziție nouă și o publică. Temperaturile se schimbă aleator cu pași mici, de cel mult 1,5 °C pentru cameră și 4 °C pentru apă, și rămân în domeniul senzorului. Ușa, prezența și consumatorii neesențiali își schimbă din când în când starea, iar frigiderul rămâne pornit.
+   - Buclă: la fiecare interval se republică valorile curente.
+   - Manual: nu se publică nimic singur. „Achiziție nouă” citește senzorii (valori aleatoare noi), iar „Publică acum” le trimite.
 
-Casa publică la fiecare modificare și periodic, iar jurnalul arată ultimele mesaje trimise.
+În Simulare și Buclă, Casa publică și la fiecare modificare făcută din interfață. Jurnalul arată aceste publicări și achizițiile cerute de mână; publicările periodice nu apar, ca să nu-l umple.
 
-Butoanele de scenarii demo („Supraîncălzire”, „Plecat de acasă”, „Suprasarcină”) setează mai multe valori dintr-un clic, ca prezentarea să meargă repede.
+Butoanele de scenarii demo („Supraîncălzire”, „Plecat de acasă”, „Suprasarcină”) setează mai multe valori dintr-un clic, ca prezentarea să meargă repede. Dacă aplicația e în Simulare, un scenariu o trece în Buclă, altfel achiziția următoare i-ar schimba valorile.
 
 ### 5.5 Subscriberi
 Fiecare subscriber are:
 - același panou de conexiune;
 - un panou cu praguri reglabile (valorile din enunț);
 - valorile primite, actualizate pe loc;
-- un indicator mare, verde sau roșu, cu starea elementului de execuție;
-- un jurnal de evenimente cu ora fiecăruia.
+- un indicator mare, colorat după starea elementului de execuție;
+- o pictogramă desenată care se schimbă cu starea: lacăt închis, lacăt deschis sau ușă deschisă la Ușa, flacără aprinsă sau tăiată la Centrală;
+- LED-uri pentru stările importante (de exemplu Alarmă, Suprasarcină, Supraîncălzire, Date lipsă) și pentru legătura cu casa;
+- grafice: la Tablou, un bargraf cu puterea totală față de limită; la Centrală, temperaturile din ultimele 3 minute, cu pragurile desenate punctat;
+- un jurnal cu ora fiecărei linii: o linie pentru fiecare mesaj primit și una pentru fiecare eveniment. Bifa „Toate mesajele primite” poate ascunde mesajele.
 
 Ușa ascultă `usa/stare` și `prezenta`. Starea ei proprie este `DESCUIATĂ` sau `ÎNCUIATĂ`.
 - Dacă ușa e închisă și nu e nimeni acasă, se încuie automat.
