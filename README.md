@@ -226,7 +226,7 @@ Python 3.11+, [paho-mqtt](https://pypi.org/project/paho-mqtt/) 2.x, [CustomTkint
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m pytest          # 204 teste
+.venv/bin/python -m pytest          # 205 teste
 .venv/bin/python -m ruff check .    # lint
 .venv/bin/python -m ruff format .   # formatare
 .venv/bin/python -m mypy            # verificare tipuri

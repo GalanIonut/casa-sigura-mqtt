@@ -12,7 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/ro/1.1.0/) · [SemVer](htt
 - Tablou electric: bargraf cu puterea totală față de limită, LED Suprasarcină și LED-uri pe fiecare consumator (pornit în casă, releu).
 - Centrală: flacăra, LED-urile Arzător, Supraîncălzire, Date lipsă, Casa și graficul temperaturilor din ultimele 3 minute, cu pragurile.
 - Jurnalul subscriberilor scrie fiecare mesaj primit; după scoaterea bifei „Toate mesajele primite” se mai scriu doar evenimentele.
-- 204 teste.
+- 205 teste.
 
 ### Changed
 - Starea casei din subscriberi e un LED (verde online, roșu deconectată). Centrala nu mai afișează temperaturile ca text, pentru că le arată legenda graficului.

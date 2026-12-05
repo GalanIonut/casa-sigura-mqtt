@@ -21,7 +21,7 @@ Cu aprobarea utilizatorului: merge `m3-precizari` → `main` (`--no-ff`), tag `v
 - De întrebat profesorul: rolurile publisher/subscriber par inversate în enunț (secțiunea 7 din spec).
 
 ## Ultimele lucruri făcute
-- 2026-12-05: T-024 și T-026 gata: widget-urile în cei 3 subscriberi, verificare vizuală pe Mac (2 defecte de aranjare la Centrală reparate), README/spec/CHANGELOG, v0.3.0; review (opus): 0 critice, 2 importante reparate (Manual publica la reconectare și la scenarii; o valoare extremă bloca indicatorii Centralei), apoi APROBAT; 206 teste, ruff și mypy verzi; CI verde pe 3 OS.
+- 2026-12-05: T-024 și T-026 gata: widget-urile în cei 3 subscriberi, verificare vizuală pe Mac (2 defecte de aranjare la Centrală reparate), README/spec/CHANGELOG, v0.3.0; review (opus): 0 critice, 2 importante reparate (Manual publica la reconectare și la scenarii; o valoare extremă bloca indicatorii Centralei), apoi APROBAT; 205 teste, ruff și mypy verzi; CI verde pe 3 OS.
 - 2026-12-05: T-022…T-025 gata pe `m3-precizari`: modurile Simulare/Buclă/Manual cu date aleatoare, widget-uri desenate (LED, bargraf, waveform, pictograme), integrate în cei 3 subscriberi, jurnal cu fiecare mesaj primit; 204 teste, ruff și mypy verzi.
 - 2026-12-05: PDF-ul „Precizări proiect IDI” comparat cu v0.2.0: 7 lipsuri; utilizatorul a aprobat M3.
 - 2026-12-05: merge `m2-executabile` → `main` (`--no-ff`), tag v0.2.0, cu aprobarea utilizatorului; 178 de teste, ruff și mypy verzi pe rezultat; Release v0.2.0 publicat cu cele 8 executabile.
