@@ -64,6 +64,7 @@ Pentru demo, colegii nu au nevoie de Python sau de Mosquitto. Fiecare descarcă 
 La prima pornire, sistemul avertizează că aplicația nu e semnată:
 - Windows: în fereastra SmartScreen apasă *More info*, apoi *Run anyway*.
 - macOS: dezarhivează `.zip`-ul, apoi click dreapta pe aplicație > *Open* > *Open*. Dacă nu apare butonul, mergi în *System Settings > Privacy & Security* și apasă *Open Anyway*. Aplicațiile pentru macOS merg pe Mac-uri cu procesor Apple (M1 sau mai nou).
+- macOS: la prima conectare, aplicația cere acces la rețeaua locală („find devices on local networks”). Răspunde *Allow*, altfel conexiunea la IP-ul brokerului eșuează. Dacă ai ratat întrebarea, activeaz-o din *System Settings > Privacy & Security > Local Network*.
 
 Brokerul rulează pe un singur laptop, cel cu proiectul instalat din cod (vezi [Brokerul MQTT](#3-brokerul-mqtt-mosquitto)). Pe Mac:
 ```bash

@@ -22,8 +22,8 @@
 - [x] T-018 Testul instabil `test_publisher_drives_all_three_controllers_end_to_end` (Windows CI): cauza găsită și reparată, CI verde 3 rulări (ramura `fix/test-e2e-instabil`)
 
 ## M2 — Executabile pentru demo (v0.2.0)
-- [ ] T-019 Stratul `build_tools/` + build PyInstaller local, verificat pe Mac (plan: Task 1–2)
-- [ ] T-020 Workflow de release Windows + macOS, cu verificarea executabilelor (plan: Task 3)
+- [x] T-019 Stratul `build_tools/` + build PyInstaller local, verificat pe Mac (plan: Task 1–2)
+- [x] T-020 Workflow de release Windows + macOS, cu verificarea executabilelor (plan: Task 3)
 - [ ] T-021 README „Demo fără instalare”, versiunea 0.2.0, CHANGELOG; release cu aprobare (plan: Task 4)
 
 ## Mai târziu (idei noi — nu se încep până nu sunt mutate într-un milestone)
