@@ -26,7 +26,7 @@ from casa_sigura.common.config import (
     validate_settings,
 )
 from casa_sigura.common.events import Event
-from casa_sigura.common.messages import parse_status_online
+from casa_sigura.common.messages import describe_message, parse_status_online
 from casa_sigura.common.mqtt_link import LinkEvent, MqttLink
 from casa_sigura.common.topics import Topics
 
@@ -123,15 +123,23 @@ class ConnectionPanel(ctk.CTkFrame):
 class LogPanel(ctk.CTkFrame):
     """Jurnal de evenimente cu oră, colorat după nivel."""
 
-    def __init__(self, master: tk.Misc, height: int = 140) -> None:
+    def __init__(self, master: tk.Misc, height: int = 140, messages: bool = False) -> None:
         super().__init__(master)
-        ctk.CTkLabel(self, text="Jurnal", font=ctk.CTkFont(weight="bold")).pack(
-            anchor="w", padx=10, pady=(6, 0)
-        )
+        header = ctk.CTkFrame(self, fg_color="transparent")
+        header.pack(fill="x", padx=10, pady=(6, 0))
+        ctk.CTkLabel(header, text="Jurnal", font=ctk.CTkFont(weight="bold")).pack(side="left")
+        self.messages_box: ctk.CTkCheckBox | None = None
+        if messages:
+            self.messages_box = ctk.CTkCheckBox(
+                header, text="Toate mesajele primite (altfel doar evenimentele)"
+            )
+            self.messages_box.select()
+            self.messages_box.pack(side="right")
         self.box = ctk.CTkTextbox(self, height=height, wrap="word")
         self.box.pack(fill="both", expand=True, padx=8, pady=8)
         self.box.tag_config("warn", foreground=ORANGE[1])
         self.box.tag_config("alarm", foreground=RED[1])
+        self.box.tag_config("msg", foreground=GREY[0])
         self.box.configure(state="disabled")
         self.lines = 0
 
@@ -145,6 +153,15 @@ class LogPanel(ctk.CTkFrame):
             self.lines -= 1
         self.box.configure(state="disabled")
         self.box.see("end")
+
+    @property
+    def show_messages(self) -> bool:
+        return self.messages_box is not None and bool(self.messages_box.get())
+
+    def add_message(self, text: str) -> None:
+        """O linie pentru un mesaj primit; apare doar dacă e bifat „Toate mesajele primite”."""
+        if self.show_messages:
+            self.add("msg", f"Primit {text}")
 
     def text(self) -> str:
         return str(self.box.get("1.0", "end"))
@@ -248,6 +265,7 @@ class BaseApp(ctk.CTk):
     TITLE = "Casa Sigură"
     GEOMETRY = "820x660"
     LOG_HEIGHT = 120
+    LOG_MESSAGES = False  # subscriberii scriu în jurnal fiecare mesaj primit
 
     def __init__(
         self, settings: BrokerSettings | None = None, settings_path: Path | None = None
@@ -275,7 +293,7 @@ class BaseApp(ctk.CTk):
         self.body = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.body.grid(row=2, column=0, sticky="nsew", padx=4, pady=4)
         self.body.grid_columnconfigure((0, 1), weight=1, uniform="col")
-        self.log = LogPanel(self, height=self.LOG_HEIGHT)
+        self.log = LogPanel(self, height=self.LOG_HEIGHT, messages=self.LOG_MESSAGES)
         self.log.grid(row=3, column=0, sticky="ew", padx=10, pady=(4, 10))
 
         self.build_body(self.body)
@@ -367,6 +385,8 @@ class BaseApp(ctk.CTk):
                 self.conn.set_state("error", ev.detail, busy=True)
                 self.log.add("warn", ev.detail)
         elif ev.kind == "message":
+            if self.LOG_MESSAGES:
+                self.log.add_message(describe_message(ev.topic, ev.payload, self.topics.prefix))
             self.on_message(ev.topic, ev.payload, time.monotonic())
 
     def _safe(self, fn: Callable[[], None]) -> None:
@@ -392,6 +412,8 @@ class BaseApp(ctk.CTk):
 
 class SubscriberApp(BaseApp):
     """Bază pentru subscriberi: afișează și starea casei (online/offline, Last Will)."""
+
+    LOG_MESSAGES = True
 
     def build_house_status(self, parent: tk.Misc) -> ctk.CTkLabel:
         self.house_label = ctk.CTkLabel(

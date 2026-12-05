@@ -634,3 +634,28 @@ def test_subscriber_gui_recovers_after_broker_restart(
     pub = external(links, broker, [])
     _publish_state(pub, t, HouseState())
     pump(app, lambda: "PORNITĂ" in app.indicator.text)
+
+
+@pytest.mark.broker
+def test_subscriber_logs_every_received_message_with_filter(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = TablouApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    assert app.log.show_messages  # implicit, jurnalul arată fiecare mesaj
+    connect_app(app)
+    pub = external(links, broker, [])
+    pub.publish(t.consum("aragaz"), b'{"pornit": true, "putere_w": 1500, "ts": "x"}')
+    pump(app, lambda: "Primit consum/aragaz: pornit, 1500 W" in app.log.text())
+    assert app.log.messages_box is not None
+    app.log.messages_box.deselect()  # doar evenimente
+    pub.publish(t.consum("tv"), b'{"pornit": true, "putere_w": 150}')
+    pump(app, lambda: "tv" in app.ctrl.consumers)
+    pump(app, timeout=0.3)
+    assert "Primit consum/tv" not in app.log.text()
+    casa = CasaApp(settings_path=settings_path)
+    try:
+        assert casa.log.messages_box is None  # publisher-ul nu are filtrul
+    finally:
+        casa.on_close()
