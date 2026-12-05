@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import logging
 import queue
 import threading
 import uuid
@@ -26,6 +27,7 @@ from casa_sigura.common.config import BrokerSettings
 EventKind = Literal["connected", "disconnected", "message", "error"]
 
 KEEPALIVE_S = 10
+log = logging.getLogger("casa_sigura.mqtt")
 CONNECT_TIMEOUT_S = 3.0
 
 
@@ -72,6 +74,9 @@ class MqttLink:
             clean_session=True,
         )
         client.reconnect_delay_set(min_delay=1, max_delay=5)
+        # O excepție într-un callback e scrisă în log și NU oprește thread-ul de rețea.
+        client.suppress_exceptions = True
+        client.enable_logger(log.getChild(self.role))
         client.connect_timeout = CONNECT_TIMEOUT_S
         if will is not None:
             client.will_set(will[0], will[1], qos=1, retain=True)

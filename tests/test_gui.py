@@ -274,7 +274,14 @@ def test_publisher_respects_inactive_sensor_and_qos_retain(
     app.set_door(True)
     app.publish_all("test")
     pump(app, timeout=0.8)
-    assert t.usa not in {e.topic for e in drain(watcher) if e.kind == "message"}
+    # Valoarea retained de la conectare („inchisa”) poate sosi târziu; contează doar că
+    # starea nouă („deschisa”) NU a fost publicată cu senzorul dezactivat.
+    door_values = [
+        json.loads(e.payload)["valoare"]
+        for e in drain(watcher)
+        if e.kind == "message" and e.topic == t.usa
+    ]
+    assert "deschisa" not in door_values
 
 
 @pytest.mark.broker
