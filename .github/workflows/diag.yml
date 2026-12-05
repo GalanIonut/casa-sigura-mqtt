@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest]
-        python: ["3.12", "3.14"]
+        python: ["3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,16 +36,16 @@ jobs:
             powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).LoadPercentage" || true
           }
           procs start
-          for i in $(seq 1 6); do
+          for i in $(seq 1 8); do
             echo "=== iteratia $i ==="
-            if python -m pytest tests/test_gui.py -p no:cacheprovider -rf > out.txt 2>&1; then
+            if CASA_DIAG=1 python -m pytest tests/test_gui.py -p no:cacheprovider -rf -o log_level=DEBUG -o "log_format=%(relativeCreated)7.0f %(threadName)s %(name)s %(message)s" > out.txt 2>&1; then
               tail -1 out.txt
             else
               fails=$((fails+1))
               grep -E "^FAILED|DIAG|passed|failed" out.txt || true
               echo "--- detalii primul esec ---"
-              awk '/^_{5,} test/{n++} n==1' out.txt | head -150
+              awk '/^_{5,} test/{n++} n==1' out.txt | head -400
             fi
             procs "dupa $i"
           done
-          echo "ESECURI: $fails / 6"
+          echo "ESECURI: $fails / 8"
