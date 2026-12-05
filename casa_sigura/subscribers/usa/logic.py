@@ -22,6 +22,11 @@ class DoorController:
         self.present: bool | None = None
         self._opened_at: float | None = None
 
+    @property
+    def opened_at(self) -> float | None:
+        """Momentul (monotonic) la care s-a deschis ușa; None dacă e închisă."""
+        return self._opened_at
+
     def handle_message(self, topics: Topics, topic: str, payload: bytes, now: float) -> list[Event]:
         if topic == topics.usa:
             is_open = parse_door_open(payload)

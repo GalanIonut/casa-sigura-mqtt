@@ -1,0 +1,443 @@
+"""Teste pe ferestrele reale (CustomTkinter) + broker Mosquitto real.
+
+Se sar automat dacă nu există afișaj grafic (ex. server fără ecran; în CI pe Linux se
+folosește xvfb).
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import time
+from collections.abc import Callable, Iterator
+from pathlib import Path
+
+import pytest
+
+from casa_sigura.common.config import BrokerSettings
+from casa_sigura.common.gui import BaseApp
+from casa_sigura.common.messages import STATUS_OFFLINE, STATUS_ONLINE, encode_reading
+from casa_sigura.common.mqtt_link import LinkEvent, MqttLink
+from casa_sigura.common.topics import Topics
+from casa_sigura.launcher import APPS, Launcher, command_for
+from casa_sigura.publisher.app import CasaApp
+from casa_sigura.publisher.model import SCENARIOS, HouseState, PublishSettings, messages_for
+from casa_sigura.subscribers.centrala.app import CentralaApp
+from casa_sigura.subscribers.centrala.logic import BoilerController
+from casa_sigura.subscribers.tablou.app import TablouApp
+from casa_sigura.subscribers.tablou.logic import PanelController
+from casa_sigura.subscribers.usa.app import UsaApp
+from casa_sigura.subscribers.usa.logic import DoorController
+from tests.conftest import Broker, drain, wait_for
+
+
+def _display_available() -> bool:
+    """Verificare într-un proces separat: un `tk.Tk()` creat și distrus în procesul de test
+    face Tk 9.1 pe macOS să crape la următorul `CTk()` (bug Tk, nu al aplicației)."""
+    probe = "import tkinter; r = tkinter.Tk(); r.destroy()"
+    try:
+        result = subprocess.run([sys.executable, "-c", probe], capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0
+
+
+pytestmark = [
+    pytest.mark.gui,
+    pytest.mark.skipif(not _display_available(), reason="fără afișaj grafic"),
+]
+
+APP_CLASSES: list[type[BaseApp]] = [CasaApp, UsaApp, TablouApp, CentralaApp]
+
+
+def pump(app: BaseApp, until: Callable[[], bool] | None = None, timeout: float = 8.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        app.update()
+        if until is not None and until():
+            return
+        time.sleep(0.02)
+    if until is not None:
+        raise AssertionError("Condiția GUI nu s-a îndeplinit la timp.\n" + app.log.text())
+
+
+@pytest.fixture
+def settings_path(tmp_path: Path) -> Path:
+    return tmp_path / "settings.json"
+
+
+@pytest.fixture
+def opened() -> Iterator[list[BaseApp]]:
+    apps: list[BaseApp] = []
+    yield apps
+    for app in apps:
+        if not app._closing:
+            app.on_close()
+
+
+@pytest.fixture
+def links() -> Iterator[list[MqttLink]]:
+    created: list[MqttLink] = []
+    yield created
+    for link in created:
+        link.disconnect()
+
+
+def connect_app(app: BaseApp) -> None:
+    app.conn.toggle()
+    pump(app, lambda: app.conn.link_state == "connected")
+    assert app.link.connected
+
+
+def external(links: list[MqttLink], broker: Broker, subs: list[str]) -> MqttLink:
+    link = MqttLink("test")
+    links.append(link)
+    link.connect(broker.settings, subs)
+    wait_for(link, lambda e: e.kind == "connected")
+    return link
+
+
+def assert_no_internal_errors(app: BaseApp) -> None:
+    assert "Eroare internă" not in app.log.text()
+
+
+# ---- construire ---------------------------------------------------------------------------
+@pytest.mark.parametrize("cls", APP_CLASSES)
+def test_window_builds_and_closes(cls: type[BaseApp], settings_path: Path) -> None:
+    app = cls(settings=BrokerSettings(), settings_path=settings_path)
+    pump(app, timeout=0.3)
+    assert app.conn.link_state == "disconnected"
+    app.on_close()
+    app.on_close()  # a doua închidere nu trebuie să arunce
+
+
+def test_launcher_builds_and_commands_are_valid() -> None:
+    launcher = Launcher()
+    launcher.update()
+    launcher.destroy()
+    assert len(APPS) == 4
+    for _, module, _ in APPS:
+        cmd = command_for(module)
+        assert cmd[1:] == ["-m", module]
+
+
+def test_settings_loaded_from_file(settings_path: Path) -> None:
+    settings_path.write_text(
+        json.dumps({"host": "10.1.2.3", "port": 1884, "prefix": "echipa/x"}), encoding="utf-8"
+    )
+    app = UsaApp(settings_path=settings_path)
+    try:
+        assert app.conn.host.get() == "10.1.2.3"
+        assert app.conn.port.get() == "1884"
+        assert app.topics.prefix == "echipa/x"
+    finally:
+        app.on_close()
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "fragment"),
+    [
+        ("port", "abc", "Port"),
+        ("host", "", "Host"),
+        ("prefix", "a/#", "Prefix"),
+    ],
+)
+def test_invalid_connection_fields_show_error(
+    field: str, value: str, fragment: str, settings_path: Path
+) -> None:
+    app = CentralaApp(settings=BrokerSettings(), settings_path=settings_path)
+    try:
+        entry = getattr(app.conn, field)
+        entry.delete(0, "end")
+        entry.insert(0, value)
+        app.conn.toggle()
+        assert app.conn.link_state == "error"
+        assert fragment in str(app.conn.status.cget("text"))
+        assert app.link.active is False
+    finally:
+        app.on_close()
+
+
+def test_invalid_threshold_shows_error_and_keeps_value(settings_path: Path) -> None:
+    app = CentralaApp(settings=BrokerSettings(), settings_path=settings_path)
+    try:
+        app.form.fields["amb_max"].set("abc")
+        app.form.apply()
+        assert "număr" in str(app.form.error.cget("text"))
+        assert app.ctrl.amb_max == 30.0
+        app.form.fields["amb_max"].set("27,5")
+        app.form.apply()
+        assert app.form.error.cget("text") == ""
+        assert app.ctrl.amb_max == 27.5
+    finally:
+        app.on_close()
+
+
+def test_unreachable_broker_does_not_freeze_gui(settings_path: Path) -> None:
+    from tests.conftest import free_port
+
+    app = UsaApp(
+        settings=BrokerSettings("127.0.0.1", free_port(), "p"), settings_path=settings_path
+    )
+    try:
+        start = time.monotonic()
+        app.conn.toggle()
+        assert time.monotonic() - start < 1.0
+        pump(app, lambda: app.conn.link_state == "error", timeout=15)
+        assert "reîncerc" in str(app.conn.status.cget("text"))
+        app.conn.toggle()  # „Deconectare” oprește reîncercările
+        assert app.conn.link_state == "disconnected" and app.link.active is False
+    finally:
+        app.on_close()
+
+
+# ---- publisher ------------------------------------------------------------------------------
+@pytest.mark.broker
+def test_publisher_publishes_status_initial_state_and_scenario(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    watcher = external(links, broker, [t.all_wildcard])
+    app = CasaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    connect_app(app)
+    seen: dict[str, bytes] = {}
+
+    def collect(ev: LinkEvent) -> bool:
+        if ev.kind == "message":
+            seen[ev.topic] = ev.payload
+        return len(seen) >= 10  # status + 4 senzori + 5 consumatori
+
+    wait_for(watcher, collect, pump=app.update)
+    assert seen[t.status] == STATUS_ONLINE
+    assert json.loads(seen[t.ambient])["valoare"] == 22.0
+
+    app.scenario_buttons["Supraîncălzire"].invoke()
+    wait_for(
+        watcher,
+        lambda e: (
+            e.kind == "message"
+            and e.topic == t.apa_calda
+            and json.loads(e.payload)["valoare"] == 85.0
+        ),
+        pump=app.update,
+    )
+    assert app.water_slider.get() == pytest.approx(85.0)
+    assert_no_internal_errors(app)
+
+
+@pytest.mark.broker
+def test_publisher_slider_changes_are_debounced(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = CasaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    connect_app(app)
+    pump(app, timeout=0.5)
+    watcher = external(links, broker, [t.ambient])
+    wait_for(watcher, lambda e: e.kind == "message", pump=app.update)  # valoarea retained
+    for value in (23.0, 24.0, 25.0, 26.5):
+        app.set_ambient(value)
+    pump(app, timeout=0.8)
+    values = [json.loads(e.payload)["valoare"] for e in drain(watcher) if e.kind == "message"]
+    assert values == [26.5]
+
+
+@pytest.mark.broker
+def test_publisher_respects_inactive_sensor_and_qos_retain(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = CasaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    connect_app(app)
+    app.active_boxes["usa"].toggle()  # dezactivează senzorul ușii
+    assert "usa" not in app.pub.active
+    app.qos_button.set("0")
+    app.set_qos(0)
+    pump(app, timeout=0.3)
+    watcher = external(links, broker, [t.all_wildcard])
+    wait_for(watcher, lambda e: e.kind == "message", pump=app.update)
+    drain(watcher)
+    app.set_door(True)
+    app.publish_all("test")
+    pump(app, timeout=0.8)
+    assert t.usa not in {e.topic for e in drain(watcher) if e.kind == "message"}
+
+
+@pytest.mark.broker
+def test_publisher_gui_close_publishes_offline(
+    broker: Broker, settings_path: Path, links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = CasaApp(settings=broker.settings, settings_path=settings_path)
+    connect_app(app)
+    watcher = external(links, broker, [t.status])
+    wait_for(watcher, lambda e: e.kind == "message" and e.payload == STATUS_ONLINE)
+    app.on_close()  # închiderea normală a ferestrei
+    wait_for(watcher, lambda e: e.kind == "message" and e.payload == STATUS_OFFLINE)
+
+
+@pytest.mark.broker
+def test_publisher_drives_all_three_controllers_end_to_end(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    """Casa (GUI real) → broker → logica celor 3 subscriberi."""
+    t = Topics(broker.settings.prefix)
+    door, panel, boiler = DoorController(), PanelController(), BoilerController()
+    sub = external(links, broker, [t.all_wildcard])
+    app = CasaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    connect_app(app)
+
+    def feed_until(cond: Callable[[], bool]) -> None:
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline and not cond():
+            app.update()
+            for ev in drain(sub):
+                if ev.kind == "message":
+                    now = time.monotonic()
+                    for ctrl in (door, panel, boiler):
+                        ctrl.handle_message(t, ev.topic, ev.payload, now)
+            time.sleep(0.02)
+        assert cond()
+
+    feed_until(lambda: boiler.running and len(panel.consumers) == 5)
+    app.apply_scenario("Supraîncălzire")
+    feed_until(lambda: not boiler.running)
+    app.apply_scenario("Normal")
+    feed_until(lambda: boiler.running)
+    app.apply_scenario("Plecat de acasă")
+    feed_until(lambda: door.locked and not panel.consumers["tv"].conectat)
+    app.apply_scenario("Normal")
+    door.unlock_manual(time.monotonic())
+    app.apply_scenario("Suprasarcină")
+    feed_until(lambda: not panel.consumers["fier_de_calcat"].conectat)
+    assert panel.total_load_w() <= panel.max_power_w
+
+
+# ---- subscriberi --------------------------------------------------------------------------
+def _publish_state(link: MqttLink, t: Topics, state: HouseState) -> None:
+    for m in messages_for(state, PublishSettings(), t):
+        assert link.publish(m.topic, m.payload, qos=1, retain=False)
+
+
+@pytest.mark.broker
+def test_usa_gui_locks_when_nobody_home(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = UsaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    connect_app(app)
+    pub = external(links, broker, [])
+    state = HouseState()
+    _publish_state(pub, t, state)
+    pump(app, lambda: "DESCUIATĂ" in app.indicator.text)
+    SCENARIOS["Plecat de acasă"](state)
+    _publish_state(pub, t, state)
+    pump(app, lambda: "ÎNCUIATĂ" in app.indicator.text)
+    pub.publish(t.status, STATUS_OFFLINE)
+    pump(app, lambda: "DECONECTATĂ" in str(app.house_label.cget("text")))
+    pub.publish(t.usa, b"{gunoi")
+    pump(app, lambda: "Mesaj invalid" in app.log.text())
+    assert "ÎNCUIATĂ" in app.indicator.text
+    assert_no_internal_errors(app)
+
+
+@pytest.mark.broker
+def test_usa_gui_alarm_when_door_left_open(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = UsaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    app.form.fields["alarm_s"].set("5")
+    app.form.apply()
+    connect_app(app)
+    pub = external(links, broker, [])
+    pub.publish(t.usa, encode_reading("deschisa"))
+    pump(app, lambda: "DESCHISĂ" in app.indicator.text)
+    pump(app, lambda: "ALARMĂ" in str(app.alarm_label.cget("text")), timeout=10)
+    pub.publish(t.usa, encode_reading("inchisa"))
+    pump(app, lambda: "ÎNCUIATĂ" in app.indicator.text)
+    assert app.alarm_label.cget("text") == ""
+
+
+@pytest.mark.broker
+def test_tablou_gui_cuts_on_overload_and_reconnects(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = TablouApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    connect_app(app)
+    pub = external(links, broker, [])
+    state = HouseState()
+    SCENARIOS["Suprasarcină"](state)
+    _publish_state(pub, t, state)
+    pump(
+        app,
+        lambda: (
+            len(app.rows) == 5
+            and "DECONECTAT" in str(app.rows["fier_de_calcat"].relay.cget("text"))
+        ),
+    )
+    assert str(app.rows["fier_de_calcat"].button.cget("state")) == "normal"
+    app.rows["fier_de_calcat"].button.invoke()  # refuzat: ar depăși limita
+    assert app.ctrl.consumers["fier_de_calcat"].conectat is False
+    state.consumers["aragaz"] = False
+    state.consumers["aer_conditionat"] = False
+    _publish_state(pub, t, state)
+    pump(app, lambda: app.ctrl.total_load_w() == 150)
+    app.rows["fier_de_calcat"].button.invoke()
+    assert app.ctrl.consumers["fier_de_calcat"].conectat is True
+    pump(app, timeout=0.2)
+    assert app.rows["fier_de_calcat"].relay.cget("text") == "● CONECTAT"
+    assert_no_internal_errors(app)
+
+
+@pytest.mark.broker
+def test_centrala_gui_stops_on_overheat_and_house_offline(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = CentralaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    assert "OPRITĂ" in app.indicator.text  # fără date
+    connect_app(app)
+    pub = external(links, broker, [])
+    pub.publish(t.status, STATUS_ONLINE)
+    state = HouseState()
+    _publish_state(pub, t, state)
+    pump(app, lambda: "PORNITĂ" in app.indicator.text)
+    SCENARIOS["Supraîncălzire"](state)
+    _publish_state(pub, t, state)
+    pump(app, lambda: "OPRITĂ" in app.indicator.text)
+    assert "peste" in str(app.reason_label.cget("text"))
+    SCENARIOS["Normal"](state)
+    _publish_state(pub, t, state)
+    pump(app, lambda: "PORNITĂ" in app.indicator.text)
+    pub.publish(t.status, STATUS_OFFLINE)
+    pump(app, lambda: "OPRITĂ" in app.indicator.text)
+    assert "deconectat" in str(app.reason_label.cget("text"))
+    assert_no_internal_errors(app)
+
+
+@pytest.mark.broker
+def test_subscriber_gui_recovers_after_broker_restart(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = CentralaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    connect_app(app)
+    broker.stop()
+    pump(app, lambda: app.conn.link_state in ("connecting", "error"), timeout=15)
+    broker.start()
+    pump(app, lambda: app.conn.link_state == "connected", timeout=20)
+    pub = external(links, broker, [])
+    _publish_state(pub, t, HouseState())
+    pump(app, lambda: "PORNITĂ" in app.indicator.text)
