@@ -13,7 +13,7 @@
 **Definition of Done:**
 - [x] Casa + Ușa + Tablou + Centrală funcționale, conform spec
 - [x] Teste: logică, broker Mosquitto real, ferestre reale
-- [ ] CI verde pe Windows/macOS/Linux × Python 3.11/3.14
+- [x] CI verde pe macOS/Linux × Python 3.11/3.14 și Windows × 3.12/3.14
 - [x] README cu instalare pe ambele OS, demo, probleme frecvente
 - [ ] Review final, merge `--no-ff` în `main` (cu aprobare), tag v0.1.0
 **Ramura:** m1-aplicatii

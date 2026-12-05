@@ -20,6 +20,7 @@ Utilizatorul aprobă merge-ul `m1-aplicatii` → `main` (`--no-ff`), apoi tag `v
 - De întrebat profesorul: rolurile publisher/subscriber par inversate în enunț (secțiunea 7 din spec).
 
 ## Ultimele lucruri făcute
+- 2026-12-05: review final reparat (6 constatări), 169 de teste; CI verde pe toate cele 6 joburi, 3 rulări consecutive.
 - 2026-12-05: cele 4 aplicații + lansator implementate; ~150 de teste (logică, broker real, GUI real); CI pe 3 OS.
 - 2026-12-05: verificare vizuală pe Mac; bara de scenarii mutată sus; ferestrele se adaptează la ecran.
 - 2026-12-05: proiect creat din `_workflow` (v0.0.0); spec; README; repo public GitHub `casa-sigura-mqtt`.
