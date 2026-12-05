@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "casa-sigura-mqtt"
-version = "0.1.0"
+version = "0.2.0"
 description = "IDI tema 13 — aplicație IoT MQTT pentru securitatea locuinței"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -26,7 +26,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # diacriticele românești sunt intenț
 
 [tool.mypy]
 python_version = "3.11"
-packages = ["casa_sigura"]
+packages = ["casa_sigura", "build_tools"]
 check_untyped_defs = true
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
@@ -35,7 +35,7 @@ warn_redundant_casts = true
 no_implicit_optional = true
 
 [[tool.mypy.overrides]]
-module = ["customtkinter", "customtkinter.*", "darkdetect"]
+module = ["customtkinter", "customtkinter.*", "darkdetect", "PyInstaller", "PyInstaller.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
