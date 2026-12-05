@@ -14,3 +14,4 @@
 - Merge `m1-aplicatii` → `main` (`--no-ff`) + tag v0.1.0, aprobat de utilizator.
 - Mediu Mac: instalat `python-tk@3.14`, `python-tk@3.15`, `mosquitto`; `python3` implicit este acum 3.15.2 (Homebrew).
 - T-017: emoticoane scoase; README, spec și textele din interfață rescrise cu Humanizer; review (opus) APROBAT, 7 observații minore aplicate.
+- CI pe `texte-profesionale`: `test_publisher_drives_all_three_controllers_end_to_end` a picat o dată pe Windows 3.12 (timeout 8 s la primul `feed_until`, fără legătură cu textele); verde la reluare. A doua apariție a instabilității publisher-ului în CI.
