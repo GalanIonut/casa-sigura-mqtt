@@ -9,6 +9,7 @@ import customtkinter as ctk
 
 from casa_sigura.common.config import BrokerSettings
 from casa_sigura.common.gui import GREEN, GREY, ORANGE, RED, Indicator, SettingsForm, SubscriberApp
+from casa_sigura.common.widgets import Led, StateIcon
 from casa_sigura.subscribers.usa.logic import DoorController
 
 
@@ -28,11 +29,23 @@ class UsaApp(SubscriberApp):
         right = ctk.CTkFrame(parent)
         right.grid(row=0, column=1, sticky="nsew", padx=6, pady=6)
 
-        self.indicator = Indicator(left)
-        self.indicator.pack(fill="x", padx=10, pady=(10, 6))
+        head = ctk.CTkFrame(left, fg_color="transparent")
+        head.pack(fill="x", padx=10, pady=(10, 6))
+        self.icon = StateIcon(head)
+        self.icon.pack(side="left", padx=(0, 10))
+        self.indicator = Indicator(head)
+        self.indicator.pack(side="left", fill="x", expand=True)
         self.alarm_label = ctk.CTkLabel(left, text="", font=ctk.CTkFont(size=15, weight="bold"))
         self.alarm_label.pack(padx=10)
-        self.build_house_status(left).pack(anchor="w", padx=10, pady=(6, 0))
+        leds = ctk.CTkFrame(left, fg_color="transparent")
+        leds.pack(anchor="w", padx=10, pady=(4, 6))
+        self.led_locked = Led(leds, "Încuiată", GREEN)
+        self.led_open = Led(leds, "Ușă deschisă", ORANGE)
+        self.led_alarm = Led(leds, "Alarmă", RED)
+        self.led_locked.grid(row=0, column=0, sticky="w", padx=(0, 16), pady=2)
+        self.led_open.grid(row=0, column=1, sticky="w", pady=2)
+        self.led_alarm.grid(row=1, column=0, sticky="w", padx=(0, 16), pady=2)
+        self.build_house_status(leds).grid(row=1, column=1, sticky="w", pady=2)
         self.door_label = ctk.CTkLabel(left, text="", anchor="w")
         self.door_label.pack(anchor="w", padx=10)
         self.presence_label = ctk.CTkLabel(left, text="", anchor="w")
@@ -64,12 +77,19 @@ class UsaApp(SubscriberApp):
         c = self.ctrl
         if c.locked:
             self.indicator.show("ÎNCUIATĂ", GREEN)
+            self.icon.show("lock_closed", GREEN)
         elif c.door_open:
             self.indicator.show("DESCHISĂ", ORANGE)
+            self.icon.show("door_open", ORANGE)
         elif c.door_open is None:
             self.indicator.show("FĂRĂ DATE", GREY)
+            self.icon.show("unknown", GREY)
         else:
             self.indicator.show("DESCUIATĂ", ORANGE)
+            self.icon.show("lock_open", ORANGE)
+        self.led_locked.set(c.locked)
+        self.led_open.set(bool(c.door_open))
+        self.led_alarm.set(c.alarm)
         self.alarm_label.configure(
             text="ALARMĂ: ușă lăsată deschisă" if c.alarm else "", text_color=RED
         )

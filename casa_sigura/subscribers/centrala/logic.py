@@ -34,6 +34,11 @@ class BoilerController:
         self._amb_at = 0.0
         self._water_at = 0.0
         self._overheat: str | None = None
+        self.data_missing = True  # lipsește o temperatură sau un senzor a tăcut prea mult
+
+    @property
+    def overheated(self) -> bool:
+        return self._overheat is not None
 
     def handle_message(self, topics: Topics, topic: str, payload: bytes, now: float) -> list[Event]:
         if topic in (topics.ambient, topics.apa_calda):
@@ -101,6 +106,7 @@ class BoilerController:
     def _evaluate(self, now: float) -> list[Event]:
         self._update_overheat()
         stale = None if self.ambient is None or self.water is None else self._stale_sensor(now)
+        self.data_missing = self.ambient is None or self.water is None or stale is not None
         if self.house_online is False:
             running, reason = False, "casa este deconectată (fail-safe)"
         elif self.ambient is None or self.water is None:

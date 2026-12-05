@@ -59,9 +59,11 @@ class Led(ctk.CTkFrame):
         self.label = ctk.CTkLabel(self, text=text, anchor="w")
         self.label.pack(side="left", padx=(5, 0))
 
-    def set(self, on: bool, color: Color | None = None) -> None:
+    def set(self, on: bool, color: Color | None = None, text: str | None = None) -> None:
         if color is not None:
             self.on_color = color
+        if text is not None and text != self.label.cget("text"):
+            self.label.configure(text=text)
         self.lit = on
         self.canvas.itemconfigure(self.dot, fill=self.fill_color)
 

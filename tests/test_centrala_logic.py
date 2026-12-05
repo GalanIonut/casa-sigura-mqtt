@@ -75,6 +75,19 @@ def test_stale_data_stops_failsafe() -> None:
     assert b.running is True
 
 
+def test_flags_for_leds_overheated_and_data_missing() -> None:
+    b = BoilerController(timeout_s=60)
+    assert b.data_missing is True and b.overheated is False
+    _ok(b, now=0)
+    assert b.data_missing is False
+    b.on_ambient(35, 1)
+    assert b.overheated is True and b.running is False
+    b.on_ambient(22, 2)
+    assert b.overheated is False
+    b.tick(70)
+    assert b.data_missing is True
+
+
 def test_one_sensor_stale_stops() -> None:
     b = BoilerController(timeout_s=60)
     _ok(b, now=0)

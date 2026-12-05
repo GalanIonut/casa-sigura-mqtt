@@ -17,6 +17,7 @@ from casa_sigura.common.gui import (
     SettingsForm,
     SubscriberApp,
 )
+from casa_sigura.common.widgets import BarGraph, Led
 from casa_sigura.subscribers.tablou.logic import PanelController
 
 
@@ -27,10 +28,10 @@ class ConsumerRow:
         self.slug = slug
         self.name = ctk.CTkLabel(parent, text=display_name(slug), anchor="w", width=130)
         self.name.grid(row=row, column=0, sticky="w", padx=6, pady=2)
-        self.house = ctk.CTkLabel(parent, text="", width=110, anchor="w")
-        self.house.grid(row=row, column=1, sticky="w")
-        self.relay = ctk.CTkLabel(parent, text="", width=120, anchor="w")
-        self.relay.grid(row=row, column=2, sticky="w")
+        self.house = Led(parent, "", GREEN)  # pornit în casă
+        self.house.grid(row=row, column=1, sticky="w", padx=(0, 10))
+        self.relay = Led(parent, "", GREEN)  # releul din tablou
+        self.relay.grid(row=row, column=2, sticky="w", padx=(0, 10))
         self.essential: ctk.CTkCheckBox = ctk.CTkCheckBox(
             parent,
             text="esențial",
@@ -65,7 +66,13 @@ class TablouApp(SubscriberApp):
 
         self.indicator = Indicator(top)
         self.indicator.pack(fill="x", padx=10, pady=(10, 6))
-        self.build_house_status(top).pack(anchor="w", padx=10, pady=(4, 0))
+        self.bar = BarGraph(top)
+        self.bar.pack(fill="x", padx=10, pady=(0, 4))
+        leds = ctk.CTkFrame(top, fg_color="transparent")
+        leds.pack(anchor="w", padx=10, pady=(2, 0))
+        self.led_overload = Led(leds, "Suprasarcină", RED)
+        self.led_overload.pack(side="left", padx=(0, 16))
+        self.build_house_status(leds).pack(side="left")
         self.presence_label = ctk.CTkLabel(top, text="", anchor="w")
         self.presence_label.pack(anchor="w", padx=10, pady=(0, 10))
 
@@ -104,6 +111,8 @@ class TablouApp(SubscriberApp):
         else:
             color = GREY
         self.indicator.show(f"{load} W / {c.max_power_w} W", color)
+        self.bar.set(load, c.max_power_w, color)
+        self.led_overload.set(load > c.max_power_w)
         presence = {None: "—", True: "da", False: "nu"}[c.present]
         suffix = f" · {len(cut)} deconectați" if cut else ""
         self.presence_label.configure(text=f"E cineva acasă: {presence}{suffix}")
@@ -113,10 +122,11 @@ class TablouApp(SubscriberApp):
                 self.rows[slug] = ConsumerRow(self, self.table, slug, len(self.rows) + 1)
         for slug, row in self.rows.items():
             st = c.consumers[slug]
-            row.house.configure(text=f"{'pornit' if st.pornit else 'oprit'} · {st.putere_w} W")
-            row.relay.configure(
-                text="● CONECTAT" if st.conectat else "● DECONECTAT",
-                text_color=GREEN if st.conectat else RED,
+            row.house.set(st.pornit, text=f"{'pornit' if st.pornit else 'oprit'} · {st.putere_w} W")
+            row.relay.set(
+                True,
+                GREEN if st.conectat else RED,
+                text="CONECTAT" if st.conectat else "DECONECTAT",
             )
             if slug in c.essentials:
                 row.essential.select()

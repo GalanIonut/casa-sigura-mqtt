@@ -210,6 +210,7 @@ def test_invalid_threshold_shows_error_and_keeps_value(settings_path: Path) -> N
         app.form.apply()
         assert app.form.error.cget("text") == ""
         assert app.ctrl.amb_max == 27.5
+        assert app.chart.thresholds["max ambient"][0] == 27.5  # linia punctată s-a mutat
     finally:
         app.on_close()
 
@@ -529,11 +530,16 @@ def test_usa_gui_locks_when_nobody_home(
     state = HouseState()
     _publish_state(pub, t, state)
     pump(app, lambda: "DESCUIATĂ" in app.indicator.text)
+    assert app.icon.kind == "lock_open"
+    assert not app.led_locked.lit
     SCENARIOS["Plecat de acasă"](state)
     _publish_state(pub, t, state)
     pump(app, lambda: "ÎNCUIATĂ" in app.indicator.text)
+    assert (app.icon.kind, app.icon.color) == ("lock_closed", GREEN)
+    assert app.led_locked.lit and not app.led_open.lit and not app.led_alarm.lit
     pub.publish(t.status, STATUS_OFFLINE)
     pump(app, lambda: "DECONECTATĂ" in str(app.house_label.cget("text")))
+    assert app.house_led.lit and app.house_led.on_color == RED
     pub.publish(t.usa, b"{gunoi")
     pump(app, lambda: "Mesaj invalid" in app.log.text())
     assert "ÎNCUIATĂ" in app.indicator.text
@@ -553,10 +559,13 @@ def test_usa_gui_alarm_when_door_left_open(
     pub = external(links, broker, [])
     pub.publish(t.usa, encode_reading("deschisa"))
     pump(app, lambda: "DESCHISĂ" in app.indicator.text)
+    assert app.icon.kind == "door_open" and app.led_open.lit
     pump(app, lambda: "ALARMĂ" in str(app.alarm_label.cget("text")), timeout=10)
+    assert app.led_alarm.lit
     pub.publish(t.usa, encode_reading("inchisa"))
     pump(app, lambda: "ÎNCUIATĂ" in app.indicator.text)
     assert app.alarm_label.cget("text") == ""
+    assert not app.led_alarm.lit and app.led_locked.lit
 
 
 @pytest.mark.broker
@@ -575,9 +584,15 @@ def test_tablou_gui_cuts_on_overload_and_reconnects(
         app,
         lambda: (
             len(app.rows) == 5
-            and "DECONECTAT" in str(app.rows["fier_de_calcat"].relay.cget("text"))
+            and "DECONECTAT" in str(app.rows["fier_de_calcat"].relay.label.cget("text"))
         ),
     )
+    relay = app.rows["fier_de_calcat"].relay
+    assert relay.lit and relay.on_color == RED
+    assert app.rows["aragaz"].house.lit  # pornit în casă
+    assert app.bar.value == app.ctrl.total_load_w()
+    assert app.bar.maximum == app.ctrl.max_power_w
+    assert app.led_overload.lit == (app.ctrl.total_load_w() > app.ctrl.max_power_w)
     assert str(app.rows["fier_de_calcat"].button.cget("state")) == "normal"
     app.rows["fier_de_calcat"].button.invoke()  # refuzat: ar depăși limita
     assert app.ctrl.consumers["fier_de_calcat"].conectat is False
@@ -588,7 +603,10 @@ def test_tablou_gui_cuts_on_overload_and_reconnects(
     app.rows["fier_de_calcat"].button.invoke()
     assert app.ctrl.consumers["fier_de_calcat"].conectat is True
     pump(app, timeout=0.2)
-    assert app.rows["fier_de_calcat"].relay.cget("text") == "● CONECTAT"
+    assert app.rows["fier_de_calcat"].relay.label.cget("text") == "CONECTAT"
+    assert app.rows["fier_de_calcat"].relay.on_color == GREEN
+    assert not app.rows["aragaz"].house.lit
+    assert app.bar.value == app.ctrl.total_load_w() == 2150  # 150 W + fierul reconectat
     assert_no_internal_errors(app)
 
 
@@ -600,16 +618,23 @@ def test_centrala_gui_stops_on_overheat_and_house_offline(
     app = CentralaApp(settings=broker.settings, settings_path=settings_path)
     opened.append(app)
     assert "OPRITĂ" in app.indicator.text  # fără date
+    assert app.led_missing.lit and app.icon.kind == "flame_off"
     connect_app(app)
     pub = external(links, broker, [])
     pub.publish(t.status, STATUS_ONLINE)
     state = HouseState()
     _publish_state(pub, t, state)
     pump(app, lambda: "PORNITĂ" in app.indicator.text)
+    assert app.icon.kind == "flame_on" and app.led_burner.lit
+    assert not app.led_missing.lit and not app.led_overheat.lit
+    pump(app, lambda: app.chart.drawn.get("Ambient", 0) >= 1)
+    assert app.chart.series["Apă caldă"][0].last == state.temp_water
     SCENARIOS["Supraîncălzire"](state)
     _publish_state(pub, t, state)
     pump(app, lambda: "OPRITĂ" in app.indicator.text)
     assert "peste" in str(app.reason_label.cget("text"))
+    assert app.led_overheat.lit and not app.led_burner.lit
+    assert app.chart.drawn["Ambient"] >= 2
     SCENARIOS["Normal"](state)
     _publish_state(pub, t, state)
     pump(app, lambda: "PORNITĂ" in app.indicator.text)

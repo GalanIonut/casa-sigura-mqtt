@@ -415,11 +415,14 @@ class SubscriberApp(BaseApp):
 
     LOG_MESSAGES = True
 
-    def build_house_status(self, parent: tk.Misc) -> ctk.CTkLabel:
-        self.house_label = ctk.CTkLabel(
-            parent, text="Casa: necunoscut", text_color=GREY, font=ctk.CTkFont(weight="bold")
-        )
-        return self.house_label
+    def build_house_status(self, parent: tk.Misc) -> ctk.CTkFrame:
+        """LED-ul „Casa”: verde online, roșu deconectată, stins cât timp nu se știe."""
+        from casa_sigura.common.widgets import Led  # widgets importă culorile de aici
+
+        self.house_led = Led(parent, "Casa: necunoscut")
+        self.house_label = self.house_led.label
+        self.house_label.configure(text_color=GREY, font=ctk.CTkFont(weight="bold"))
+        return self.house_led
 
     def handle_status(self, topic: str, payload: bytes) -> bool | None:
         """Actualizează eticheta casei dacă mesajul e pe topicul de status."""
@@ -430,9 +433,11 @@ class SubscriberApp(BaseApp):
             self.log.add("warn", f"Mesaj invalid ignorat pe {topic}")
             return None
         if online:
+            self.house_led.set(True, GREEN)
             self.house_label.configure(text="Casa: online", text_color=GREEN)
             self.log_info("Casa este online.")
         else:
+            self.house_led.set(True, RED)
             self.house_label.configure(text="Casa: DECONECTATĂ", text_color=RED)
             self.log.add("alarm", "Casa s-a deconectat (Last Will / închidere).")
         return online
