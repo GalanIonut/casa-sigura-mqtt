@@ -19,6 +19,7 @@
 - [x] T-015 Verificare vizuală a ferestrelor; ajustări (scenarii sus, ferestre adaptate la ecran)
 - [x] T-016 README final, CI verde, review final, merge în `main` + tag v0.1.0
 - [x] T-017 Texte profesionale: fără emoticoane + rescriere cu Humanizer
+- [ ] T-018 Testul instabil `test_publisher_drives_all_three_controllers_end_to_end` (Windows CI): cauza găsită și reparată, CI verde 3 rulări (ramura `fix/test-e2e-instabil`)
 
 ## Mai târziu (idei noi — nu se încep până nu sunt mutate într-un milestone)
 - Senzor de fum/gaz + al 5-lea subscriber.
