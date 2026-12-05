@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gc
 import json
+import random
 import subprocess
 import sys
 import threading
@@ -272,6 +273,86 @@ def test_publisher_publishes_status_initial_state_and_scenario(
     )
     assert app.water_slider.get() == pytest.approx(85.0)
     assert_no_internal_errors(app)
+
+
+@pytest.mark.broker
+def test_publisher_simulation_mode_publishes_new_random_values(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = CasaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    assert app.mode == "Simulare"  # modul implicit
+    app.rng = random.Random(5)
+    app.set_interval(1)
+    connect_app(app)
+    watcher = external(links, broker, [t.ambient])
+    values: list[float] = []
+
+    def collect(ev: LinkEvent) -> bool:
+        if ev.kind == "message":
+            values.append(json.loads(ev.payload)["valoare"])
+        return len(values) >= 4
+
+    wait_for(watcher, collect, pump=app.update, timeout=12)
+    assert len(set(values[1:])) >= 2  # după valoarea retained, vin citiri noi, diferite
+    # interfața arată valoarea nouă (sliderul are pas de 0,5 °C, eticheta e exactă)
+    assert f"{app.house.temp_ambient:.1f} °C" in str(app.amb_label.cget("text"))
+    assert app.amb_slider.get() == pytest.approx(app.house.temp_ambient, abs=0.5)
+    assert_no_internal_errors(app)
+
+
+@pytest.mark.broker
+def test_publisher_manual_mode_publishes_only_on_request(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = CasaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    app.set_interval(1)
+    connect_app(app)
+    app.mode_button.set("Manual")
+    app.set_mode("Manual")
+    pump(app, timeout=0.3)
+    watcher = external(links, broker, [t.all_wildcard])
+    wait_for(watcher, lambda e: e.kind == "message", pump=app.update)  # valorile retained
+    pump(app, timeout=0.5)
+    drain(watcher)
+    before = (app.house.temp_ambient, app.house.temp_water)
+    app.rng = random.Random(9)
+    app.acquire_button.invoke()  # citire nouă, fără publicare
+    app.set_ambient(33.3)  # schimbare manuală, fără publicare
+    pump(app, timeout=2.5)  # peste două intervale: nimic periodic
+    assert [e for e in drain(watcher) if e.kind == "message"] == []
+    assert (app.house.temp_ambient, app.house.temp_water) != before
+    app.publish_button.invoke()
+    wait_for(
+        watcher,
+        lambda e: (
+            e.kind == "message"
+            and e.topic == t.ambient
+            and json.loads(e.payload)["valoare"] == 33.3
+        ),
+        pump=app.update,
+    )
+    assert "Achiziție nouă" in app.log.text()
+    assert_no_internal_errors(app)
+
+
+def test_publisher_scenario_in_simulation_switches_to_loop(settings_path: Path) -> None:
+    app = CasaApp(settings_path=settings_path)
+    try:
+        assert app.mode == "Simulare"
+        app.apply_scenario("Supraîncălzire")
+        assert app.mode == "Buclă"
+        assert app.house.temp_ambient == 35.0
+        app.set_mode("Manual")
+        app.apply_scenario("Normal")
+        assert app.mode == "Manual"  # din Manual nu se schimbă modul
+        with pytest.raises(ValueError):
+            app.set_mode("Altceva")
+    finally:
+        app.on_close()
 
 
 @pytest.mark.broker
