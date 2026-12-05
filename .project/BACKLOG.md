@@ -17,7 +17,7 @@
 - [x] T-013 GUI comun + cele 4 aplicații + lansator
 - [x] T-014 Teste de integrare (broker real) și GUI (ferestre reale)
 - [x] T-015 Verificare vizuală a ferestrelor; ajustări (scenarii sus, ferestre adaptate la ecran)
-- [~] T-016 README final, CI verde, review final, merge în `main` + tag v0.1.0 (merge cu aprobare)
+- [x] T-016 README final, CI verde, review final, merge în `main` + tag v0.1.0
 
 ## Mai târziu (idei noi — nu se încep până nu sunt mutate într-un milestone)
 - Senzor de fum/gaz + al 5-lea subscriber.

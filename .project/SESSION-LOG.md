@@ -11,4 +11,5 @@
 - Review final (opus): 6 constatări, toate reparate — Tablou tăia și consumatorii opriți la plecare (strica pasul 4 din demo, iar testul nu observa); `connected` înainte de SUBACK (test instabil pe Windows); blocare ~3,5 s la deconectare spre IP greșit; host ca `192.168.1..10` bloca silențios conectarea; `listener 1883` pentru IPv6; eveniment `connected` întârziat.
 - CI: Python-ul din toolcache-ul Windows (3.11/3.12, Tcl 8.6) nu găsește uneori `tk.tcl` când se creează multe ferestre într-un proces → Windows testat pe 3.12/3.14, cu reluare (pytest-rerunfailures) DOAR pentru acea eroare; aplicațiile reale au o fereastră pe proces. Paho scrie acum în logging + `suppress_exceptions`. 3 rulări CI consecutive verzi (18/18 joburi).
 - Nelămurit: 2 eșecuri izolate pe 3.11 (reconectare după restart broker, publisher) într-o singură rulare; nu s-au mai reprodus în 3 rulări; log-urile paho vor apărea dacă revin.
+- Merge `m1-aplicatii` → `main` (`--no-ff`) + tag v0.1.0, aprobat de utilizator.
 - Mediu Mac: instalat `python-tk@3.14`, `python-tk@3.15`, `mosquitto`; `python3` implicit este acum 3.15.2 (Homebrew).
