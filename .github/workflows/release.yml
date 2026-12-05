@@ -1,0 +1,91 @@
+# Executabile pentru demo (M2): Windows .exe și macOS .app (în .zip).
+# - La un tag v* → build + verificare + GitHub Release cu cele 8 fișiere.
+# - La modificări în build_tools/ sau aici, pe orice ramură → doar build + verificare.
+# (Filtrul `paths` nu se aplică tag-urilor: un tag pornește mereu build-ul.)
+name: Release
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths:
+      - "build_tools/**"
+      - "requirements-build.txt"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Executabile ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            python: "3.12"
+          - os: macos-latest
+            python: "3.14"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Dependențe
+        run: python -m pip install -r requirements-build.txt
+
+      - name: Build + verificare (fiecare executabil rămâne deschis 10 s)
+        run: python -m build_tools.build
+
+      - name: Arhive .zip pentru macOS + verificare după dezarhivare
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          check=$(mktemp -d)
+          for app in dist/*.app; do
+            name=$(basename "$app" .app)
+            # ditto păstrează atributele și bitul de execuție (zip simplu le pierde).
+            ditto -c -k --keepParent "$app" "dist/$name-macos.zip"
+            ditto -x -k "dist/$name-macos.zip" "$check"
+            python -m build_tools.smoke "$check/$name.app/Contents/MacOS/$name"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: executabile-${{ runner.os }}
+          path: |
+            dist/*.exe
+            dist/*-macos.zip
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artefacte
+          merge-multiple: true
+
+      - name: Creează release-ul
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          # Notele = secțiunea versiunii din CHANGELOG.
+          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          ls -l artefacte
+          test "$(ls artefacte | wc -l)" -eq 8
+          gh release create "$GITHUB_REF_NAME" artefacte/* --title "$GITHUB_REF_NAME" --notes-file notes.md
