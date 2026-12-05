@@ -1,0 +1,1 @@
+"""Subscriber „Ușa” — încuiere automată."""
