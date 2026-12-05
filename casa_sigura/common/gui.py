@@ -44,6 +44,14 @@ TICK_MS = 1000
 MAX_LOG_LINES = 400
 
 
+def fit_geometry(geometry: str, screen_w: int, screen_h: int) -> str:
+    """Micșorează „LxH” ca fereastra să încapă pe ecran (bara de titlu + taskbar ≈ 110 px)."""
+    width, height = (int(v) for v in geometry.split("x"))
+    width = max(640, min(width, screen_w - 20))
+    height = max(460, min(height, screen_h - 110))
+    return f"{width}x{height}"
+
+
 class ConnectionPanel(ctk.CTkFrame):
     """Host, port, prefix + buton Conectare/Deconectare + indicator de stare."""
 
@@ -238,7 +246,8 @@ class BaseApp(ctk.CTk):
 
     ROLE = "app"
     TITLE = "Casa Sigură"
-    GEOMETRY = "820x680"
+    GEOMETRY = "820x660"
+    LOG_HEIGHT = 120
 
     def __init__(
         self, settings: BrokerSettings | None = None, settings_path: Path | None = None
@@ -247,8 +256,8 @@ class BaseApp(ctk.CTk):
         ctk.set_default_color_theme("blue")
         super().__init__()
         self.title(f"{self.TITLE} — Casa Sigură MQTT")
-        self.geometry(self.GEOMETRY)
-        self.minsize(720, 560)
+        self.geometry(fit_geometry(self.GEOMETRY, *self._screen_size()))
+        self.minsize(640, 460)
         self._settings_path = settings_path
         start = settings or load_settings(settings_path)
         self.topics = Topics(start.prefix)
@@ -266,13 +275,21 @@ class BaseApp(ctk.CTk):
         self.body = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.body.grid(row=2, column=0, sticky="nsew", padx=4, pady=4)
         self.body.grid_columnconfigure((0, 1), weight=1, uniform="col")
-        self.log = LogPanel(self)
+        self.log = LogPanel(self, height=self.LOG_HEIGHT)
         self.log.grid(row=3, column=0, sticky="ew", padx=10, pady=(4, 10))
 
         self.build_body(self.body)
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self._schedule("poll", POLL_MS, self._poll)
         self._schedule("tick", TICK_MS, self._tick)
+
+    def _screen_size(self) -> tuple[int, int]:
+        """Dimensiunea ecranului în unități CustomTkinter (ține cont de scalarea Windows)."""
+        try:
+            scale = float(ctk.ScalingTracker.get_window_scaling(self)) or 1.0
+        except (AttributeError, TypeError, ValueError):
+            scale = 1.0
+        return int(self.winfo_screenwidth() / scale), int(self.winfo_screenheight() / scale)
 
     # ---- de suprascris în aplicații --------------------------------------------------
     def build_body(self, parent: ctk.CTkScrollableFrame) -> None:

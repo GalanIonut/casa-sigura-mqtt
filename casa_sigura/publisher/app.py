@@ -6,6 +6,7 @@ import contextlib
 import time
 import tkinter as tk
 from collections.abc import Iterable
+from datetime import datetime
 from pathlib import Path
 
 import customtkinter as ctk
@@ -32,7 +33,8 @@ DEBOUNCE_MS = 200
 class CasaApp(BaseApp):
     ROLE = "casa"
     TITLE = "🏠 Casa — publisher"
-    GEOMETRY = "900x760"
+    GEOMETRY = "920x720"
+    LOG_HEIGHT = 90
 
     def __init__(
         self, settings: BrokerSettings | None = None, settings_path: Path | None = None
@@ -47,11 +49,32 @@ class CasaApp(BaseApp):
 
     # ---- interfață --------------------------------------------------------------------
     def build_body(self, parent: ctk.CTkScrollableFrame) -> None:
-        sensors = ctk.CTkFrame(parent)
-        sensors.grid(row=0, column=0, sticky="nsew", padx=6, pady=6)
-        right = ctk.CTkFrame(parent)
-        right.grid(row=0, column=1, sticky="nsew", padx=6, pady=6)
         bold = ctk.CTkFont(weight="bold")
+        bar = ctk.CTkFrame(parent)
+        bar.grid(row=0, column=0, columnspan=2, sticky="ew", padx=6, pady=(6, 0))
+        ctk.CTkLabel(bar, text="Scenarii demo:", font=bold).pack(side="left", padx=(10, 6), pady=8)
+        colors = {
+            "Normal": GREEN,
+            "Supraîncălzire": RED,
+            "Plecat de acasă": BLUE,
+            "Suprasarcină": ORANGE,
+        }
+        self.scenario_buttons: dict[str, ctk.CTkButton] = {}
+        for name in SCENARIOS:
+            btn = ctk.CTkButton(
+                bar,
+                text=name,
+                width=130,
+                fg_color=colors[name],
+                command=lambda name=name: self.apply_scenario(name),
+            )
+            btn.pack(side="left", padx=4, pady=8)
+            self.scenario_buttons[name] = btn
+
+        sensors = ctk.CTkFrame(parent)
+        sensors.grid(row=1, column=0, sticky="nsew", padx=6, pady=6)
+        right = ctk.CTkFrame(parent)
+        right.grid(row=1, column=1, sticky="nsew", padx=6, pady=6)
 
         ctk.CTkLabel(sensors, text="Senzori", font=bold).pack(anchor="w", padx=10, pady=(8, 2))
         self.amb_label = ctk.CTkLabel(sensors, text="")
@@ -141,23 +164,8 @@ class CasaApp(BaseApp):
             anchor="w", padx=10, pady=10
         )
 
-        ctk.CTkLabel(right, text="Scenarii demo", font=bold).pack(anchor="w", padx=10, pady=(6, 2))
-        colors = {
-            "Normal": GREEN,
-            "Supraîncălzire": RED,
-            "Plecat de acasă": BLUE,
-            "Suprasarcină": ORANGE,
-        }
-        self.scenario_buttons: dict[str, ctk.CTkButton] = {}
-        for name in SCENARIOS:
-            btn = ctk.CTkButton(
-                right,
-                text=name,
-                fg_color=colors[name],
-                command=lambda name=name: self.apply_scenario(name),
-            )
-            btn.pack(fill="x", padx=10, pady=3)
-            self.scenario_buttons[name] = btn
+        self.stats_label = ctk.CTkLabel(right, text="Mesaje trimise: 0", anchor="w")
+        self.stats_label.pack(anchor="w", padx=10, pady=(0, 10))
         self.refresh_widgets()
 
     def refresh_widgets(self) -> None:
@@ -263,11 +271,13 @@ class CasaApp(BaseApp):
         msgs = messages_for(self.house, self.pub, self.topics, sensors)
         ok = sum(self.link.publish(m.topic, m.payload, self.pub.qos, self.pub.retain) for m in msgs)
         self.sent_count += ok
+        stamp = datetime.now().strftime("%H:%M:%S")
+        self.stats_label.configure(text=f"Mesaje trimise: {self.sent_count} · ultima: {stamp}")
         if reason is None:
             for m in msgs:
                 short = m.topic.removeprefix(self.topics.prefix + "/")
                 self.log_info(f"→ {short}: {m.payload.decode('utf-8')}")
-        elif ok:
+        elif ok and reason != "periodic":
             self.log_info(f"Publicat {ok} mesaje ({reason}).")
         return ok
 

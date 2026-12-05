@@ -48,6 +48,7 @@ class TablouApp(SubscriberApp):
     ROLE = "tablou"
     TITLE = "⚡ Tablou electric — subscriber"
     GEOMETRY = "900x700"
+    LOG_HEIGHT = 100
 
     def __init__(
         self, settings: BrokerSettings | None = None, settings_path: Path | None = None

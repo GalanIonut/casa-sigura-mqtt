@@ -66,3 +66,12 @@ def test_parse_number_ok() -> None:
 def test_parse_number_rejects(text: str) -> None:
     with pytest.raises(ValueError, match="Prag"):
         parse_number(text, 0, 100, "Prag")
+
+
+def test_fit_geometry_shrinks_to_small_screens() -> None:
+    from casa_sigura.common.gui import fit_geometry
+
+    assert fit_geometry("920x720", 1920, 1080) == "920x720"
+    assert fit_geometry("920x720", 1280, 720) == "920x610"  # 1920x1080 la 150%
+    assert fit_geometry("920x720", 1366, 768) == "920x658"
+    assert fit_geometry("920x720", 600, 400) == "640x460"  # nu sub minim
