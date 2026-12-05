@@ -3,6 +3,8 @@
 Format: [Keep a Changelog](https://keepachangelog.com/ro/1.1.0/) · [SemVer](https://semver.org/lang/ro/)
 
 ## [Unreleased]
+### Changed
+- Texte profesionale: fără emoticoane; README, spec și mesajele din aplicații rescrise mai clar (titluri, regulile Ușii, mesaje fără semne de exclamare).
 
 ## [0.1.0] - 2026-12-05
 ### Added

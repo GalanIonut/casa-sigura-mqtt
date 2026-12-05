@@ -13,3 +13,4 @@
 - Nelămurit: 2 eșecuri izolate pe 3.11 (reconectare după restart broker, publisher) într-o singură rulare; nu s-au mai reprodus în 3 rulări; log-urile paho vor apărea dacă revin.
 - Merge `m1-aplicatii` → `main` (`--no-ff`) + tag v0.1.0, aprobat de utilizator.
 - Mediu Mac: instalat `python-tk@3.14`, `python-tk@3.15`, `mosquitto`; `python3` implicit este acum 3.15.2 (Homebrew).
+- T-017: emoticoane scoase; README, spec și textele din interfață rescrise cu Humanizer; review (opus) APROBAT, 7 observații minore aplicate.
