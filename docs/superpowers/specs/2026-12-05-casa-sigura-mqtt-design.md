@@ -35,7 +35,7 @@ Anti-obiective, adică situații care ar însemna eșec chiar dacă aplicațiile
 - Demo-ul nu merge în ziua prezentării din cauza rețelei sau a firewall-ului.
 - Colegii cu Windows nu pot rula proiectul fără ajutor.
 - Instalarea cere mai mult decât Python, `pip install` și Mosquitto.
-- Cele patru aplicații arată și se comportă diferit.
+- Cele patru aplicații nu au un aspect și un comportament unitar.
 
 ## 3. Constrângeri
 - Protocolul MQTT, cu o bibliotecă MQTT standard.
@@ -70,7 +70,7 @@ Echipa a ales varianta A pe 2026-12-05.
 - CustomTkinter pentru interfață. Este construit peste Tkinter, care vine cu Python de pe python.org pe ambele sisteme, și are un aspect modern fără configurare suplimentară.
 - Mosquitto ca broker.
 - pytest pentru teste, ruff pentru lint și formatare, mypy pentru verificarea tipurilor.
-- CI pe GitHub Actions, cu o matrice `ubuntu`, `windows`, `macos` care rulează lint, verificarea tipurilor și testele de logică. Matricea arată că proiectul rulează pe toate trei sistemele.
+- CI pe GitHub Actions, cu o matrice `ubuntu`, `windows`, `macos` care rulează lint, verificarea tipurilor și testele de logică. Matricea arată că proiectul rulează pe toate cele trei sisteme.
 
 ### 5.2 Structura codului
 ```
@@ -101,7 +101,7 @@ Prefixul se poate configura. Valoarea implicită este `idi13/casa1`, ca mai mult
 | `{p}/status` | `"online"` / `"offline"` (Last Will) | toți |
 
 - Valorile de stare se publică cu retain, așa că un subscriber pornit mai târziu primește imediat starea curentă.
-- Publisher-ul setează Last Will pe `{p}/status = offline`. Când casa se oprește brusc, subscriberii afișează „Casa deconectată”.
+- Publisher-ul setează Last Will pe `{p}/status = offline`. Când casa se oprește brusc sau pierde conexiunea, subscriberii afișează „Casa deconectată”.
 - Subscriberii folosesc wildcard-uri (`{p}/consum/+`, `{p}/temperatura/#`), care pot fi arătate la prezentare.
 
 ### 5.4 Publisher „Casa”
@@ -137,7 +137,7 @@ Ușa ascultă `usa/stare` și `prezenta`. Starea ei proprie este `DESCUIATĂ` sa
 - Butonul manual „Descuie”.
 
 Tabloul electric ascultă `consum/+` și `prezenta` și are câte un releu (conectat sau tăiat) pentru fiecare consumator.
-- Dacă puterea totală a consumatorilor porniți depășește *Pmax* (implicit 3500 W), tabloul taie consumatorii neesențiali, de la cel mai mare la cel mai mic, până când totalul intră sub limită.
+- Dacă puterea totală a consumatorilor porniți depășește *Pmax* (implicit 3500 W), tabloul taie consumatorii neesențiali, de la cel mai mare la cel mai mic, până când totalul se încadrează în limită.
 - Dacă nu e nimeni acasă, tabloul taie toți consumatorii neesențiali porniți. Un consumator pornit cât casa e goală este tăiat imediat.
 - Consumatorii esențiali (implicit frigiderul) se bifează din interfață.
 - Reconectarea se face manual, pentru fiecare consumator, sau automat când cauza dispare, dacă opțiunea e bifată în interfață.

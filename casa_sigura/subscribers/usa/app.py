@@ -55,7 +55,7 @@ class UsaApp(SubscriberApp):
                 "Reguli:\n• Dacă ușa e închisă și nu e nimeni acasă, se încuie automat.\n"
                 "• Dacă ușa stă deschisă prea mult, pornește alarma, iar ușa se încuie "
                 "imediat ce se închide.\n"
-                "• Când ușa se deschide, încuietoarea trece pe descuiat."
+                "• Când ușa se deschide, se descuie automat."
             ),
         ).pack(anchor="w", padx=12, pady=8)
         self.refresh()

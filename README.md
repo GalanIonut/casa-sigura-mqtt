@@ -13,9 +13,9 @@ O casă simulată publică valorile senzorilor. Trei dispozitive de siguranță,
 | Aplicație | Rol MQTT | Ce face |
 |---|---|---|
 | Casa | publisher | Panou cu senzori simulați: temperatura camerei, temperatura apei calde, ușa, prezența în casă și consumatorii electrici. Valorile, intervalul de publicare, QoS-ul, retain-ul și senzorii activi se setează din interfață. Butoanele de scenarii pregătesc situațiile din demo. |
-| Ușa | subscriber | Încuie ușa când e închisă și nu e nimeni acasă. Dacă ușa rămâne deschisă prea mult, dă alarmă și o încuie imediat ce se închide. Are și butoane manuale „Descuie” și „Încuie”. |
-| Tablou electric | subscriber | La suprasarcină deconectează consumatorii, începând cu cel mai mare. Când pleacă toată lumea, îi deconectează pe toți cei porniți. Consumatorii esențiali (implicit frigiderul) rămân alimentați. Reconectarea poate fi manuală sau automată. |
-| Centrală | subscriber | Oprește centrala când temperatura camerei trece de 30 °C sau cea a apei calde trece de 75 °C și o repornește cu histerezis. Se oprește și când nu mai primește date sau când casa se deconectează. |
+| Ușa | subscriber | Încuie automat ușa când e închisă și nu e nimeni acasă. Dacă ușa rămâne deschisă prea mult, dă alarmă și o încuie imediat ce se închide. Are și butoane manuale „Descuie” și „Încuie”. |
+| Tablou electric | subscriber | La suprasarcină deconectează automat consumatorii, începând cu cel mai mare. Când pleacă toată lumea, îi deconectează pe toți cei porniți. Consumatorii esențiali (implicit frigiderul) rămân alimentați. Reconectarea poate fi manuală sau automată. |
+| Centrală | subscriber | Oprește centrala când temperatura camerei trece de 30 °C sau cea a apei calde trece de 75 °C și o repornește cu histerezis. Se oprește preventiv (fail-safe) și când nu mai primește date sau când casa se deconectează. |
 
 Fiecare subscriber are praguri reglabile din interfață, un indicator mare de stare, starea casei (online sau offline) și un jurnal de evenimente.
 
@@ -47,7 +47,7 @@ Prefixul implicit este `idi13/casa1` și se poate schimba din interfață.
 Concepte MQTT folosite în proiect:
 - Retain: un subscriber pornit mai târziu primește imediat ultima valoare.
 - QoS 0, 1 sau 2, ales din interfața Casei.
-- Last Will: dacă aplicația Casa se închide brusc, brokerul publică singur `offline`. La o închidere normală, Casa trimite ea `offline`.
+- Last Will: dacă aplicația Casa se închide brusc sau pierde conexiunea, brokerul publică singur `offline`. La o închidere normală, Casa trimite ea `offline`.
 - Wildcard-urile `+` și `#`.
 
 ## Instalare
@@ -141,7 +141,7 @@ mosquitto_sub -h <IP_BROKER> -t "idi13/#" -v
 3. Plecat de acasă: Ușa se încuie, iar Tabloul deconectează tot ce e pornit în afară de frigider, adică televizorul în acest scenariu. Orice consumator pornit cât casa e goală este deconectat imediat.
 4. Suprasarcină (fier de călcat, aragaz, aer condiționat și frigider: 4850 W, peste limita de 3500 W): Tabloul deconectează fierul de călcat, cel mai mare consumator, și rămân 2850 W.
 5. Ușă lăsată deschisă: deschide ușa din Casa și așteaptă pragul de 30 s (se poate micșora din Ușa). Apare alarma.
-6. Casa se închide: închide fereastra Casa. Toți subscriberii afișează „Casa: DECONECTATĂ”, iar centrala se oprește preventiv.
+6. Casa iese din rețea: închide fereastra Casa. Toți subscriberii afișează „Casa: DECONECTATĂ”, iar centrala se oprește preventiv.
 
 Dacă rețeaua facultății blochează conexiunile între laptopuri, conectați toate laptopurile la hotspotul unui telefon.
 
