@@ -16,3 +16,9 @@
 ## D-003 · 2026-12-05 · Repo public
 - **Context:** standardul de lucru cere repo privat; utilizatorul a cerut explicit public (proiect de echipă, colegii clonează).
 - **Decizie:** `GalanIonut/casa-sigura-mqtt` public.
+
+## D-004 · 2026-12-05 · Gunoiul Tk se colectează pe thread-ul principal în teste
+- **Context:** testele GUI creează multe ferestre într-un proces și folosesc `update()`, nu `mainloop()`. Fonturile CTk ale ferestrelor închise devin gunoi ciclic; GC-ul le finaliza pe un thread paho, unde `Font.__del__` blochează ~1 s per font (T-018).
+- **Decizie:** fixture autouse în `tests/test_gui.py` care rulează `gc.collect()` după fiecare test, pe thread-ul Tcl. Codul aplicațiilor rămâne neschimbat.
+- **Alternative respinse:** mărirea timeout-urilor (ascunde blocajul); `gc.disable()` în teste (schimbă comportamentul față de aplicația reală); un proces per test GUI (lent).
+- **Consecințe:** aplicațiile reale (o fereastră pe proces, cu `mainloop()`) nu sunt afectate. Orice test nou cu ferestre beneficiază automat.
