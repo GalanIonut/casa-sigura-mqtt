@@ -40,10 +40,18 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Reluare DOAR pentru eroarea Tcl/Tk intermitentă a Python-ului de pe runnerele Windows
-# („Can't find a usable tk.tcl/init.tcl”) când se creează multe ferestre în același proces.
-# Aplicațiile reale creează o singură fereastră pe proces. Orice alt eșec NU se reia.
-addopts = ['-ra', '--reruns=2', "--only-rerun=Can't find a usable"]
+# Reluare DOAR pentru eroarea Tcl/Tk intermitentă a Python-ului de pe runnerele Windows:
+# fișierele bibliotecii Tcl 8.6 nu sunt găsite uneori când se creează multe ferestre în
+# același proces. Apare ca „Can't find a usable tk.tcl/init.tcl”, „invalid command name
+# "tcl_findLibrary"” sau „couldn't read file …/tcl8.6/auto.tcl” (T-018). Aplicațiile reale
+# creează o singură fereastră pe proces. Orice alt eșec NU se reia.
+addopts = [
+    '-ra',
+    '--reruns=2',
+    "--only-rerun=Can't find a usable",
+    '--only-rerun=invalid command name "tcl_findLibrary"',
+    "--only-rerun=couldn't read file .*/tcl8\\.6/",
+]
 # Log-urile paho (casa_sigura.mqtt.*) apar complet la un test picat.
 log_level = "DEBUG"
 markers = [

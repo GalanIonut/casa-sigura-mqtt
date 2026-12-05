@@ -3,6 +3,9 @@
 Format: [Keep a Changelog](https://keepachangelog.com/ro/1.1.0/) · [SemVer](https://semver.org/lang/ro/)
 
 ## [Unreleased]
+### Fixed
+- Teste GUI cu broker instabile (în special pe Windows): gunoiul Tk al ferestrelor închise se colectează acum pe thread-ul principal după fiecare test, nu pe thread-ul paho al testului următor (blocaj de până la zeci de secunde). Test de regresie nou.
+
 ### Changed
 - Texte profesionale: fără emoticoane; README, spec și mesajele din aplicații rescrise mai clar (titluri, regulile Ușii, mesaje fără semne de exclamare).
 
