@@ -28,9 +28,9 @@
 
 ## M3 — Conformitate cu precizările (v0.3.0)
 - [x] T-022 Publisher: moduri Simulare/Buclă/Manual + achiziție aleatoare
-- [~] T-023 Widget-uri comune: LED, bargraf, waveform, imagini de stare
+- [x] T-023 Widget-uri comune: LED, bargraf, waveform, imagini de stare
 - [ ] T-024 Subscriberi: LED-uri, imagini, grafice
-- [ ] T-025 Jurnal cu fiecare mesaj primit
+- [~] T-025 Jurnal cu fiecare mesaj primit
 - [ ] T-026 Documentație, verificare vizuală, review, CI
 
 ## Mai târziu (idei noi — nu se încep până nu sunt mutate într-un milestone)

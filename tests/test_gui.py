@@ -16,13 +16,15 @@ import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import customtkinter as ctk
 import pytest
 
 from casa_sigura.common.config import BrokerSettings
-from casa_sigura.common.gui import BaseApp
+from casa_sigura.common.gui import GREEN, ORANGE, RED, BaseApp
 from casa_sigura.common.messages import STATUS_OFFLINE, STATUS_ONLINE, encode_reading
 from casa_sigura.common.mqtt_link import LinkEvent, MqttLink
 from casa_sigura.common.topics import Topics
+from casa_sigura.common.widgets import BarGraph, Led, StateIcon, Waveform, resolve
 from casa_sigura.launcher import APPS, Launcher, command_for
 from casa_sigura.publisher.app import CasaApp
 from casa_sigura.publisher.model import SCENARIOS, HouseState, PublishSettings, messages_for
@@ -226,6 +228,55 @@ def test_unreachable_broker_does_not_freeze_gui(settings_path: Path) -> None:
         assert "reîncerc" in str(app.conn.status.cget("text"))
         app.conn.toggle()  # „Deconectare” oprește reîncercările
         assert app.conn.link_state == "disconnected" and app.link.active is False
+    finally:
+        app.on_close()
+
+
+# ---- elemente grafice (LED, bargraf, waveform, pictograme) ----------------------------------
+def test_widgets_draw_and_change_with_state(settings_path: Path) -> None:
+    app = UsaApp(settings_path=settings_path)
+    try:
+        host = ctk.CTkFrame(app)
+        host.grid(row=9, column=0, sticky="nsew")
+        led = Led(host, "Test", GREEN)
+        led.pack()
+        assert led.lit is False and led.fill_color != resolve(GREEN)
+        led.set(True)
+        assert led.fill_color == resolve(GREEN)
+        assert led.canvas.itemcget(led.dot, "fill") == resolve(GREEN)
+        led.set(True, RED)
+        assert led.canvas.itemcget(led.dot, "fill") == resolve(RED)
+
+        bar = BarGraph(host)
+        bar.pack(fill="x")
+        app.update()
+        bar.set(2850, 3500, ORANGE)
+        assert bar.fraction == pytest.approx(2850 / 3500)
+        assert "2850 W din 3500 W" in str(bar.caption.cget("text"))
+        assert len(bar.canvas.find_all()) == 3  # fundal, bară, limită
+        bar.set(0, 3500, GREEN)
+        assert len(bar.canvas.find_all()) == 2  # fără bară la 0 W
+
+        wave = Waveform(host, "Temperaturi", window_s=60)
+        wave.pack(fill="x")
+        wave.add_series("Ambient", GREEN)
+        wave.set_threshold("max", 30, RED)
+        for i in range(10):
+            wave.add("Ambient", 100.0 + i * 5, 20.0 + i)
+        app.update()
+        wave.redraw(145.0)
+        assert wave.drawn["Ambient"] == 10
+        wave.redraw(200.0)  # rămân doar punctele din ultimele 60 s (t = 140 și 145)
+        assert wave.drawn["Ambient"] == 2
+
+        icon = StateIcon(host)
+        icon.pack()
+        for kind in StateIcon.KINDS:
+            icon.show(kind, GREEN)
+            assert icon.kind == kind and icon.canvas.find_all()
+        with pytest.raises(ValueError):
+            icon.show("nimic", GREEN)
+        app.update()
     finally:
         app.on_close()
 
