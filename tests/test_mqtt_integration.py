@@ -115,6 +115,34 @@ def test_unreachable_broker_reports_error_without_blocking(links: list[MqttLink]
     assert link.active is True
 
 
+def test_disconnect_while_connecting_does_not_block(links: list[MqttLink]) -> None:
+    """IP greșit (nerutabil) → „Deconectare” sau închiderea ferestrei nu îngheață GUI-ul."""
+    link = _link(links, "x")
+    link.connect(BrokerSettings("192.0.2.1", 1883, "p"))  # TEST-NET-1, nu răspunde nimeni
+    time.sleep(0.5)
+    start = time.monotonic()
+    link.disconnect()
+    assert time.monotonic() - start < 0.5
+    assert link.active is False
+
+
+def test_connected_event_comes_after_subscriptions_are_active(
+    broker: Broker, links: list[MqttLink]
+) -> None:
+    """Imediat după „connected”, un mesaj publicat de altcineva trebuie să ajungă (fără retain)."""
+    pub = _link(links, "pub")
+    pub.connect(broker.settings)
+    wait_for(pub, is_connected)
+    for i in range(5):
+        sub = _link(links, f"sub{i}")
+        sub.connect(broker.settings, ["test/race/#", "test/alt/+"])
+        wait_for(sub, is_connected)
+        assert pub.publish("test/race/x", str(i).encode(), qos=1)
+        events = wait_for(sub, lambda e: e.kind == "message", timeout=5)
+        assert events[-1].payload == str(i).encode()
+        sub.disconnect()
+
+
 def test_unknown_host_reports_error(links: list[MqttLink]) -> None:
     link = _link(links, "x")
     start = time.monotonic()

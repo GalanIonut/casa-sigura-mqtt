@@ -49,12 +49,42 @@ def test_essential_never_cut_and_warns_once() -> None:
     assert p.on_consumer("frigider", True, 150) == []
 
 
-def test_nobody_home_cuts_all_non_essential() -> None:
+def test_nobody_home_cuts_switched_on_non_essential() -> None:
     p = PanelController()
     p.on_presence(True)
     _house(p, {"tv", "frigider", "aragaz"})
     p.on_presence(False)
-    assert {s for s, c in p.consumers.items() if c.conectat} == {"frigider"}
+    cut = {s for s, c in p.consumers.items() if not c.conectat}
+    assert cut == {"tv", "aragaz"}  # cele oprite nu au de ce fi tăiate
+    assert p.total_load_w() == 150  # rămâne doar frigiderul
+
+
+def test_switching_on_while_nobody_home_is_cut_immediately() -> None:
+    p = PanelController()
+    p.on_presence(True)
+    _house(p, {"frigider"})
+    p.on_presence(False)
+    events = p.on_consumer("fier_de_calcat", True, 2000)
+    assert p.consumers["fier_de_calcat"].conectat is False
+    assert any("nu este nimeni acasă" in e.text for e in events)
+
+
+def test_demo_order_away_then_overload_still_shows_overload() -> None:
+    """Ordinea din README: Plecat de acasă → Normal → Suprasarcină taie fierul (suprasarcină)."""
+    p = PanelController(max_power_w=3500)
+    p.on_presence(True)
+    _house(p, {"tv", "frigider"})  # Normal
+    p.on_presence(False)  # Plecat de acasă
+    _house(p, {"frigider"})
+    p.on_presence(True)  # Normal
+    _house(p, {"tv", "frigider"})
+    events = p.on_presence(True)
+    for slug, w in [("fier_de_calcat", 2000), ("aragaz", 1500), ("aer_conditionat", 1200)]:
+        events += p.on_consumer(slug, True, w)  # Suprasarcină
+    events += p.on_consumer("tv", False, 150)
+    assert p.consumers["fier_de_calcat"].conectat is False
+    assert any("suprasarcină" in e.text for e in events)
+    assert p.total_load_w() == 2850
 
 
 def test_manual_reconnect_refused_when_nobody_home() -> None:

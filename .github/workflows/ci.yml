@@ -24,6 +24,15 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.11", "3.14"]
+        # Pe Windows, Python 3.11 din toolcache (3.11.9, ultimul cu installer) are un Tcl/Tk
+        # care intermitent nu-și găsește fișierele („Can't find a usable tk.tcl”). Problema e a
+        # runner-ului, nu a aplicației; testăm Windows pe 3.12 (minimul recomandat) și 3.14.
+        exclude:
+          - os: windows-latest
+            python: "3.11"
+        include:
+          - os: windows-latest
+            python: "3.12"
     steps:
       - uses: actions/checkout@v4
 
@@ -51,16 +60,6 @@ jobs:
           Start-Process .\mosquitto-setup.exe -ArgumentList '/S' -Wait
           if (-not (Test-Path "C:\Program Files\mosquitto\mosquitto.exe")) { throw "Mosquitto nu s-a instalat" }
           Write-Host "Mosquitto instalat"
-
-      - name: Căi Tcl/Tk explicite (runner Windows; evită „Can't find a usable tk.tcl”)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $tcl = Get-ChildItem "$env:pythonLocation\tcl" -Directory | Where-Object Name -match '^tcl\d' | Select-Object -First 1
-          $tk = Get-ChildItem "$env:pythonLocation\tcl" -Directory | Where-Object Name -match '^tk\d' | Select-Object -First 1
-          "TCL_LIBRARY=$($tcl.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "TK_LIBRARY=$($tk.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
-          Write-Host "TCL_LIBRARY=$($tcl.FullName)  TK_LIBRARY=$($tk.FullName)"
 
       - name: Dependențe
         run: |

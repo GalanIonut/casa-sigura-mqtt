@@ -353,6 +353,8 @@ class BaseApp(ctk.CTk):
         s = self.link.settings
         where = f"{s.host}:{s.port}" if s else ""
         if ev.kind == "connected":
+            if not self.link.active:  # eveniment întârziat după „Deconectare”
+                return
             self.conn.set_state("connected", where)
             self.log_info(f"Conectat la brokerul {where}.")
             self.on_connected()

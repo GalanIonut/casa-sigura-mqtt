@@ -4,7 +4,7 @@ Aplicație IoT pentru **asigurarea securității locuinței**, realizată prin p
 Proiect la disciplina *Internetul Dispozitivelor Inteligente (IDI)*, **tema 13**.
 
 [![CI](https://github.com/GalanIonut/casa-sigura-mqtt/actions/workflows/ci.yml/badge.svg)](https://github.com/GalanIonut/casa-sigura-mqtt/actions/workflows/ci.yml)
-Testat automat pe **Windows, macOS și Linux**, cu Python 3.11 și 3.14, cu un broker Mosquitto real.
+Testat automat pe **Windows** (Python 3.12 și 3.14), **macOS și Linux** (Python 3.11 și 3.14), cu un broker Mosquitto real.
 
 ---
 
@@ -16,7 +16,7 @@ O „casă” simulată publică valorile senzorilor. Trei dispozitive de sigura
 |---|---|---|
 | **🏠 Casa** | publisher | Panou cu senzori simulați: temperatura camerei, temperatura apei calde, ușa, prezența în casă, consumatorii electrici. Setezi valorile din interfață, apoi intervalul de publicare, QoS, retain și ce senzori sunt activi. Are butoane de scenarii demo. |
 | **🚪 Ușa** | subscriber | Încuie automat ușa când e închisă și nu e nimeni acasă. Dă alarmă dacă ușa rămâne deschisă prea mult, apoi se încuie imediat ce se închide. Are butoane manuale „Descuie”/„Încuie”. |
-| **⚡ Tablou electric** | subscriber | Deconectează automat consumatorii la suprasarcină (întâi pe cel mai mare) sau când pleacă toată lumea. Consumatorii esențiali (implicit frigiderul) nu sunt tăiați. Reconectarea e manuală sau automată. |
+| **⚡ Tablou electric** | subscriber | Deconectează automat consumatorii la suprasarcină (întâi pe cel mai mare) sau, când pleacă toată lumea, pe cei porniți. Consumatorii esențiali (implicit frigiderul) nu sunt tăiați. Reconectarea e manuală sau automată. |
 | **🔥 Centrală** | subscriber | Oprește centrala dacă temperatura ambientală (> 30 °C) sau a apei calde (> 75 °C) depășește pragul. Repornește cu histerezis. Se oprește și dacă nu mai primește date sau dacă se deconectează casa (fail-safe). |
 
 Fiecare subscriber are praguri setabile din interfață, un indicator mare de stare, starea casei (online/offline) și un jurnal de evenimente.
@@ -60,7 +60,7 @@ Merge pe **Windows** și **macOS** cu același cod.
 
 ### 1. Python 3.11 sau mai nou
 
-- **Windows:** instalează de pe [python.org](https://www.python.org/downloads/). La instalare bifează **„Add python.exe to PATH”**. Tkinter (interfața grafică) este inclus.
+- **Windows:** instalează ultima versiune de pe [python.org](https://www.python.org/downloads/) (minim 3.12). La instalare bifează **„Add python.exe to PATH”**. Tkinter (interfața grafică) este inclus.
 - **macOS:** cel mai simplu e installerul de pe [python.org](https://www.python.org/downloads/), care include Tkinter. Dacă folosești Python din Homebrew, instalează și Tkinter-ul potrivit versiunii, de exemplu `brew install python-tk@3.14`. Fără el apare eroarea `No module named '_tkinter'`.
 
 ### 2. Codul și dependențele
@@ -144,7 +144,7 @@ mosquitto_sub -h <IP_BROKER> -t "idi13/#" -v
 
 1. Laptopul 1 pornește brokerul și **Casa**. Laptopurile 2–4 pornesc câte un subscriber. Toți se conectează la IP-ul laptopului 1.
 2. **Supraîncălzire** (buton în Casa): Centrala trece pe ⛔ **OPRITĂ**. La **Normal** repornește.
-3. **Plecat de acasă:** Ușa se 🔒 **încuie**, Tabloul taie toți consumatorii în afară de frigider.
+3. **Plecat de acasă:** Ușa se 🔒 **încuie**, Tabloul taie tot ce e pornit, în afară de frigider (aici televizorul). Ce pornește cât nu e nimeni acasă e tăiat imediat.
 4. **Suprasarcină** (fier + aragaz + aer condiționat + frigider = 4850 W > 3500 W): Tabloul deconectează fierul de călcat (cel mai mare) și rămân 2850 W.
 5. **Ușă lăsată deschisă:** deschide ușa din Casa și așteaptă pragul (30 s; se poate micșora din Ușa). Apare alarma.
 6. **Casa pică:** închide fereastra Casa. Toți subscriberii afișează „Casa: DECONECTATĂ”, iar centrala se oprește preventiv.

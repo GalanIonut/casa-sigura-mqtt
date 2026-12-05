@@ -93,7 +93,9 @@ def test_scenario_away_locks_door_and_cuts_consumers() -> None:
     _feed(d, msgs)
     _feed(p, msgs)
     assert d.locked is True
-    assert {slug for slug, c in p.consumers.items() if c.conectat} == {"frigider"}
+    # Se taie tot ce e pornit și neesențial (televizorul); frigiderul rămâne.
+    assert {slug for slug, c in p.consumers.items() if not c.conectat} == {"tv"}
+    assert p.total_load_w() == 150
 
 
 def test_scenario_overload_trips_panel() -> None:

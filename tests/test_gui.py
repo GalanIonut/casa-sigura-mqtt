@@ -193,6 +193,16 @@ def test_unreachable_broker_does_not_freeze_gui(settings_path: Path) -> None:
 
 
 # ---- publisher ------------------------------------------------------------------------------
+def test_late_connected_event_after_disconnect_is_ignored(settings_path: Path) -> None:
+    app = UsaApp(settings_path=settings_path)
+    try:
+        assert app.link.active is False
+        app._handle_link_event(LinkEvent("connected"))
+        assert app.conn.link_state == "disconnected"
+    finally:
+        app.on_close()
+
+
 @pytest.mark.broker
 def test_publisher_publishes_status_initial_state_and_scenario(
     broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
@@ -291,6 +301,7 @@ def test_publisher_drives_all_three_controllers_end_to_end(
     app = CasaApp(settings=broker.settings, settings_path=settings_path)
     opened.append(app)
     connect_app(app)
+    panel_log: list[str] = []
 
     def feed_until(cond: Callable[[], bool]) -> None:
         deadline = time.monotonic() + 8
@@ -299,8 +310,11 @@ def test_publisher_drives_all_three_controllers_end_to_end(
             for ev in drain(sub):
                 if ev.kind == "message":
                     now = time.monotonic()
-                    for ctrl in (door, panel, boiler):
-                        ctrl.handle_message(t, ev.topic, ev.payload, now)
+                    door.handle_message(t, ev.topic, ev.payload, now)
+                    boiler.handle_message(t, ev.topic, ev.payload, now)
+                    panel_log.extend(
+                        e.text for e in panel.handle_message(t, ev.topic, ev.payload, now)
+                    )
             time.sleep(0.02)
         assert cond()
 
@@ -314,8 +328,11 @@ def test_publisher_drives_all_three_controllers_end_to_end(
     app.apply_scenario("Normal")
     door.unlock_manual(time.monotonic())
     app.apply_scenario("Suprasarcină")
-    feed_until(lambda: not panel.consumers["fier_de_calcat"].conectat)
-    assert panel.total_load_w() <= panel.max_power_w
+    # Ordinea din README: fierul trebuie tăiat de SUPRASARCINĂ, nu rămas tăiat de la „Plecat”.
+    feed_until(
+        lambda: not panel.consumers["fier_de_calcat"].conectat and panel.total_load_w() == 2850
+    )
+    assert any("Fier de călcat" in x and "suprasarcină" in x for x in panel_log), panel_log
 
 
 # ---- subscriberi --------------------------------------------------------------------------

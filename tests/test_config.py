@@ -22,7 +22,29 @@ def test_validate_settings_bad_port(port: str) -> None:
         validate_settings("localhost", port, "p")
 
 
-@pytest.mark.parametrize("host", ["", "   ", "a b"])
+@pytest.mark.parametrize(
+    "host",
+    ["localhost", "127.0.0.1", "::1", "192.168.1.10", "test.mosquitto.org", "laptop-ana.local"],
+)
+def test_validate_settings_good_hosts(host: str) -> None:
+    assert validate_settings(host, "1883", "p").host == host
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "",
+        "   ",
+        "a b",
+        "192.168.1..10",
+        "192.168.1.300",
+        "192.168.1",
+        "192.168.1.10:1883",
+        "http://192.168.1.10",
+        "-host",
+        "a" * 64,
+    ],
+)
 def test_validate_settings_bad_host(host: str) -> None:
     with pytest.raises(ValueError, match="Host"):
         validate_settings(host, "1883", "p")

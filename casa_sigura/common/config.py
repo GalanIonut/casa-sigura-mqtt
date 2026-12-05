@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import contextlib
+import ipaddress
 import json
 import math
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -22,10 +24,28 @@ class BrokerSettings:
     prefix: str = DEFAULT_PREFIX
 
 
+_HOST_LABEL = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
+
+
+def _valid_host(host: str) -> bool:
+    """IP (v4/v6) sau nume de host cu etichete valide. Prinde greșeli ca `192.168.1..10`,
+    `192.168.1.10:1883` sau `http://...`, care altfel ar bloca silențios conectarea."""
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        pass
+    labels = host.removesuffix(".").split(".")
+    if not host or len(host) > 253 or not all(_HOST_LABEL.fullmatch(lbl) for lbl in labels):
+        return False
+    # Ceva ce arată ca un IPv4 dar nu e valid (ex. 192.168.1.300) e aproape sigur o greșeală.
+    return not all(lbl.isdigit() for lbl in labels)
+
+
 def validate_settings(host: str, port: str, prefix: str) -> BrokerSettings:
     """Validează textul din câmpurile GUI. Aruncă ValueError cu un mesaj pentru utilizator."""
     host = host.strip()
-    if not host or any(ch.isspace() for ch in host):
+    if not _valid_host(host):
         raise ValueError("Host invalid: scrie IP-ul brokerului (ex. 192.168.1.10) sau localhost.")
     port_text = port.strip()
     if not port_text.isdigit() or not 1 <= int(port_text) <= 65535:

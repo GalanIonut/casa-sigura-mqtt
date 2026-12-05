@@ -116,10 +116,11 @@ class PanelController:
 
     def _evaluate(self) -> list[Event]:
         events: list[Event] = []
-        # 1. Nimeni acasă → tot ce nu e esențial se taie.
+        # 1. Nimeni acasă → tot ce nu e esențial și e PORNIT se taie. Un consumator oprit
+        #    rămâne conectat; dacă pornește cât casa e goală, mesajul lui re-evaluează și îl taie.
         if self.present is False:
             for c in sorted(self.consumers.values(), key=lambda c: c.slug):
-                if c.conectat and c.slug not in self.essentials:
+                if c.conectat and c.pornit and c.slug not in self.essentials:
                     events.append(self._cut(c, "nu este nimeni acasă"))
         # 2. Suprasarcină → se taie cel mai mare consumator neesențial, până se încadrează.
         while self.total_load_w() > self.max_power_w:

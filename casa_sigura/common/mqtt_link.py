@@ -3,6 +3,8 @@
 - Conectarea este NEBLOCANTĂ (connect_async + thread-ul de rețea paho), ca GUI-ul să nu
   înghețe dacă brokerul nu răspunde.
 - Reconectare automată (1–5 s) și re-abonare la fiecare (re)conectare.
+- Evenimentul „connected” vine abia după ce brokerul confirmă abonările (SUBACK), deci
+  din acel moment nu se mai pierde niciun mesaj publicat de altcineva.
 - Thread-ul paho NU atinge GUI-ul: evenimentele intră într-o coadă golită cu `poll()`
   din thread-ul GUI (prin `after()`).
 """
@@ -24,6 +26,7 @@ from casa_sigura.common.config import BrokerSettings
 EventKind = Literal["connected", "disconnected", "message", "error"]
 
 KEEPALIVE_S = 10
+CONNECT_TIMEOUT_S = 3.0
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,7 @@ class MqttLink:
         self._events: queue.Queue[LinkEvent] = queue.Queue()
         self._subscriptions: list[str] = []
         self._sub_qos = 1
+        self._sub_mid: int | None = None
         self._connected = threading.Event()
         self._lock = threading.Lock()
         self.settings: BrokerSettings | None = None
@@ -68,12 +72,14 @@ class MqttLink:
             clean_session=True,
         )
         client.reconnect_delay_set(min_delay=1, max_delay=5)
+        client.connect_timeout = CONNECT_TIMEOUT_S
         if will is not None:
             client.will_set(will[0], will[1], qos=1, retain=True)
         client.on_connect = self._on_connect
         client.on_disconnect = self._on_disconnect
         client.on_message = self._on_message
         client.on_connect_fail = self._on_connect_fail
+        client.on_subscribe = self._on_subscribe
         with self._lock:
             self._client = client
             self._subscriptions = list(subscriptions)
@@ -92,7 +98,13 @@ class MqttLink:
         try:
             client.disconnect()
         finally:
-            client.loop_stop()
+            if was_connected:
+                client.loop_stop()
+            else:
+                # Thread-ul paho poate fi blocat într-o încercare de conectare (IP greșit);
+                # nu ținem GUI-ul după el. Callback-urile lui întârziate sunt ignorate
+                # (vezi _is_current).
+                threading.Thread(target=client.loop_stop, daemon=True).start()
         if was_connected:
             self._events.put(LinkEvent("disconnected", detail="deconectat de utilizator"))
 
@@ -140,9 +152,27 @@ class MqttLink:
             detail = f"Brokerul a refuzat conexiunea: {reason_code}"
             self._events.put(LinkEvent("error", detail=detail))
             return
-        for topic in self._subscriptions:
-            client.subscribe(topic, qos=self._sub_qos)
         self._connected.set()
+        if not self._subscriptions:
+            self._events.put(LinkEvent("connected"))
+            return
+        # Un singur SUBSCRIBE pentru toate topicurile; „connected” se anunță la SUBACK.
+        result, mid = client.subscribe([(t, self._sub_qos) for t in self._subscriptions])
+        if result != mqtt.MQTT_ERR_SUCCESS:
+            self._events.put(LinkEvent("error", detail=f"Abonarea a eșuat (cod {result})"))
+            return
+        self._sub_mid = mid
+
+    def _on_subscribe(
+        self, client: mqtt.Client, userdata: Any, mid: int, reason_codes: Any, properties: Any
+    ) -> None:
+        if not self._is_current(client) or mid != self._sub_mid:
+            return
+        self._sub_mid = None
+        refused = [str(rc) for rc in reason_codes if rc.is_failure]
+        if refused:
+            detail = f"Brokerul a refuzat abonarea: {', '.join(refused)}"
+            self._events.put(LinkEvent("error", detail=detail))
         self._events.put(LinkEvent("connected"))
 
     def _on_disconnect(
