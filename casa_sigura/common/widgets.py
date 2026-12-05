@@ -176,7 +176,9 @@ class Waveform(ctk.CTkFrame):
         for i in range(minutes + 1):  # axa timpului: -3 min … acum
             x = box[2] - (box[2] - box[0]) * i / max(minutes, 1)
             label = "acum" if i == 0 else f"-{i} min"
-            c.create_text(x, box[3] + 4, text=label, anchor="n", fill=text, font=small)
+            c.create_text(  # „acum” se aliniază la dreapta, ca să nu fie tăiat
+                x, box[3] + 4, text=label, anchor="ne" if i == 0 else "n", fill=text, font=small
+            )
         for name, (value, color) in self.thresholds.items():
             y = scale_y(value, lo, hi, box[1], box[3])
             c.create_line(box[0], y, box[2], y, fill=resolve(color), dash=(6, 3), width=1)

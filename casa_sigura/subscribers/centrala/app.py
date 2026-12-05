@@ -59,10 +59,6 @@ class CentralaApp(SubscriberApp):
         self.led_overheat.grid(row=0, column=1, sticky="w", pady=2)
         self.led_missing.grid(row=1, column=0, sticky="w", padx=(0, 16), pady=2)
         self.build_house_status(leds).grid(row=1, column=1, sticky="w", pady=2)
-        self.amb_label = ctk.CTkLabel(left, text="", anchor="w")
-        self.amb_label.pack(anchor="w", padx=10)
-        self.water_label = ctk.CTkLabel(left, text="", anchor="w")
-        self.water_label.pack(anchor="w", padx=10, pady=(0, 10))
 
         c = self.ctrl
         self.form = SettingsForm(right, "Praguri")
@@ -73,7 +69,7 @@ class CentralaApp(SubscriberApp):
         self.form.add("timeout_s", "Oprire dacă lipsesc date", c.timeout_s, 5, 3600, "s")
         self.form.finish(self.apply_settings)
 
-        self.chart = Waveform(parent, "Temperaturi în ultimele 3 minute", window_s=180.0)
+        self.chart = Waveform(parent, "Temperaturi în ultimele 3 minute", height=150)
         self.chart.grid(row=1, column=0, columnspan=2, sticky="nsew", padx=6, pady=6)
         self.chart.add_series(AMBIENT, BLUE)
         self.chart.add_series(WATER, ORANGE)
@@ -96,10 +92,6 @@ class CentralaApp(SubscriberApp):
         self.led_overheat.set(c.overheated)
         self.led_missing.set(c.data_missing)
         self.reason_label.configure(text=f"Motiv: {c.reason}")
-        amb = "—" if c.ambient is None else f"{c.ambient:.1f} °C"
-        water = "—" if c.water is None else f"{c.water:.1f} °C"
-        self.amb_label.configure(text=f"Temperatură ambientală: {amb}  (max {c.amb_max:g} °C)")
-        self.water_label.configure(text=f"Temperatură apă caldă: {water}  (max {c.water_max:g} °C)")
 
     def apply_settings(self, values: dict[str, float]) -> None:
         now = time.monotonic()
