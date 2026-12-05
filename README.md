@@ -50,6 +50,28 @@ Concepte MQTT folosite în proiect:
 - Last Will: dacă aplicația Casa se închide brusc sau pierde conexiunea, brokerul publică singur `offline`. La o închidere normală, Casa trimite ea `offline`.
 - Wildcard-urile `+` și `#`.
 
+## Demo fără instalare (executabile)
+
+Pentru demo, colegii nu au nevoie de Python sau de Mosquitto. Fiecare descarcă doar aplicația lui de pe pagina [Releases](https://github.com/GalanIonut/casa-sigura-mqtt/releases/latest):
+
+| Aplicația | Windows | macOS (Apple Silicon) |
+|---|---|---|
+| Casa | `CasaSigura-Casa.exe` | `CasaSigura-Casa-macos.zip` |
+| Ușa | `CasaSigura-Usa.exe` | `CasaSigura-Usa-macos.zip` |
+| Tablou electric | `CasaSigura-Tablou.exe` | `CasaSigura-Tablou-macos.zip` |
+| Centrală | `CasaSigura-Centrala.exe` | `CasaSigura-Centrala-macos.zip` |
+
+La prima pornire, sistemul avertizează că aplicația nu e semnată:
+- Windows: în fereastra SmartScreen apasă *More info*, apoi *Run anyway*.
+- macOS: dezarhivează `.zip`-ul, apoi click dreapta pe aplicație > *Open* > *Open*. Dacă nu apare butonul, mergi în *System Settings > Privacy & Security* și apasă *Open Anyway*. Aplicațiile pentru macOS merg pe Mac-uri cu procesor Apple (M1 sau mai nou).
+
+Brokerul rulează pe un singur laptop, cel cu proiectul instalat din cod (vezi [Brokerul MQTT](#3-brokerul-mqtt-mosquitto)). Pe Mac:
+```bash
+/opt/homebrew/sbin/mosquitto -c broker/mosquitto.conf -v
+ipconfig getifaddr en0
+```
+A doua comandă afișează IP-ul pe care îl trec colegii în aplicație la *Host* (portul rămâne 1883). Dacă macOS întreabă dacă `mosquitto` poate primi conexiuni, alege *Allow*. Laptopurile au nevoie de aceeași rețea Wi-Fi sau de hotspotul unui telefon.
+
 ## Instalare
 
 Același cod rulează pe Windows și pe macOS.
@@ -136,7 +158,7 @@ mosquitto_sub -h <IP_BROKER> -t "idi13/#" -v
 
 ## Scenariu de demo (4 laptopuri)
 
-1. Laptopul 1 pornește brokerul și Casa. Laptopurile 2, 3 și 4 pornesc câte un subscriber și se conectează la IP-ul laptopului 1.
+1. Laptopul 1 pornește brokerul și Casa. Laptopurile 2, 3 și 4 pornesc câte un subscriber, din cod sau din [executabile](#demo-fără-instalare-executabile), și se conectează la IP-ul laptopului 1.
 2. Supraîncălzire (buton în Casa): Centrala trece pe OPRITĂ. După butonul Normal, repornește.
 3. Plecat de acasă: Ușa se încuie, iar Tabloul deconectează tot ce e pornit în afară de frigider, adică televizorul în acest scenariu. Orice consumator pornit cât casa e goală este deconectat imediat.
 4. Suprasarcină (fier de călcat, aragaz, aer condiționat și frigider: 4850 W, peste limita de 3500 W): Tabloul deconectează fierul de călcat, cel mai mare consumator, și rămân 2850 W.

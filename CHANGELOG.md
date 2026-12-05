@@ -3,6 +3,11 @@
 Format: [Keep a Changelog](https://keepachangelog.com/ro/1.1.0/) · [SemVer](https://semver.org/lang/ro/)
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-05
+### Added
+- Executabile pentru demo, fără instalare: Casa, Ușa, Tablou electric și Centrală, pentru Windows (`.exe`) și macOS (`.app` în `.zip`), construite și verificate în CI și publicate la fiecare release.
+
 ### Fixed
 - Teste GUI cu broker instabile (în special pe Windows): gunoiul Tk al ferestrelor închise se colectează acum pe thread-ul principal după fiecare test, nu pe thread-ul paho al testului următor (blocaj de până la zeci de secunde). Test de regresie nou.
 
