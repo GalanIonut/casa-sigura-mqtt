@@ -6,10 +6,11 @@ folosește xvfb).
 
 from __future__ import annotations
 
-import faulthandler
+import gc
 import json
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -61,6 +62,23 @@ def pump(app: BaseApp, until: Callable[[], bool] | None = None, timeout: float =
         time.sleep(0.02)
     if until is not None:
         raise AssertionError("Condiția GUI nu s-a îndeplinit la timp.\n" + app.log.text())
+
+
+@pytest.fixture(autouse=True)
+def collect_tk_garbage_on_main_thread() -> Iterator[None]:
+    """După fiecare test (deci după ce `opened`/`links` au închis tot), colectează gunoiul
+    ferestrelor închise AICI, pe thread-ul Tcl.
+
+    Altfel GC-ul pornește când vrea, pe orice thread care alocă, inclusiv pe thread-ul
+    paho al unui `MqttLink` din testul următor. Acolo `tkinter.font.Font.__del__` (și
+    `Variable.__del__`) apelează Tcl dintr-un thread străin, iar `_tkinter` așteaptă până
+    la 1 s ca interpretorul să intre în `mainloop()` — ceea ce nu se întâmplă niciodată
+    (testele folosesc `update()`, iar fereastra e deja distrusă). Cu zeci de fonturi,
+    clientul MQTT nu mai citea mesaje mai bine de 8 s și testele cu broker picau aleatoriu.
+    Aplicațiile reale au o singură fereastră pe proces, cu `mainloop()`, deci nu sunt afectate.
+    """
+    yield
+    gc.collect()
 
 
 @pytest.fixture
@@ -121,6 +139,24 @@ def test_launcher_builds_and_commands_are_valid() -> None:
     for _, module, _ in APPS:
         cmd = command_for(module)
         assert cmd[1:] == ["-m", module]
+
+
+def test_closed_windows_leave_no_tk_garbage_for_other_threads() -> None:
+    """Regresie T-018. Testele de mai sus au închis 5 ferestre. Dacă obiectele lor Tk
+    (fonturi CTk) ar rămâne de colectat, GC-ul le-ar putea finaliza pe un thread paho:
+    `Font.__del__` apelează Tcl dintr-un thread străin, iar `_tkinter` așteaptă ~1 s
+    `mainloop()` pentru fiecare font. Clientul MQTT stătea astfel blocat zeci de secunde."""
+    took: list[float] = []
+
+    def collect() -> None:
+        start = time.monotonic()
+        gc.collect()
+        took.append(time.monotonic() - start)
+
+    worker = threading.Thread(target=collect, daemon=True)
+    worker.start()
+    worker.join(timeout=2)
+    assert took and took[0] < 0.5, "GC pe alt thread blocat de finalizatori Tk"
 
 
 def test_settings_loaded_from_file(settings_path: Path) -> None:
@@ -310,20 +346,11 @@ def test_publisher_drives_all_three_controllers_end_to_end(
     opened.append(app)
     connect_app(app)
     panel_log: list[str] = []
-    upd: list[float] = []
 
     def feed_until(cond: Callable[[], bool]) -> None:
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline and not cond():
-            # DIAG T-018: stive la fiecare 2 s dacă update() blochează
-            faulthandler.dump_traceback_later(2, repeat=True, file=sys.stderr)
-            t0 = time.monotonic()
             app.update()
-            faulthandler.cancel_dump_traceback_later()
-            dt = time.monotonic() - t0
-            upd.append(dt)
-            if dt > 1:
-                print(f"DIAG slow update {dt:.2f}s", file=sys.stderr, flush=True)
             for ev in drain(sub):
                 if ev.kind == "message":
                     now = time.monotonic()
@@ -333,7 +360,6 @@ def test_publisher_drives_all_three_controllers_end_to_end(
                         e.text for e in panel.handle_message(t, ev.topic, ev.payload, now)
                     )
             time.sleep(0.02)
-        print(f"DIAG iters={len(upd)} max_update={max(upd, default=0):.3f}s", file=sys.stderr)
         assert cond()
 
     feed_until(lambda: boiler.running and len(panel.consumers) == 5)

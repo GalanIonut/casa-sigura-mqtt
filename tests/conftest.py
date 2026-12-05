@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import faulthandler
 import os
 import shutil
 import socket
 import subprocess
-import sys
 import time
 import weakref
 from collections.abc import Callable, Iterator
@@ -65,7 +63,7 @@ class Broker:
             self.proc = subprocess.Popen(
                 # Fără fișier de config: Mosquitto 2 ascultă doar pe localhost și acceptă
                 # clienți anonimi. (Pe Ubuntu, AppArmor nu-l lasă să citească config din /tmp.)
-                [self.binary, "-p", str(self.port), *(["-v"] if _DIAG else [])],
+                [self.binary, "-p", str(self.port)],
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
@@ -97,21 +95,6 @@ def broker(tmp_path: Path) -> Iterator[Broker]:
         yield b
     finally:
         b.stop()
-        if _DIAG:
-            print(b.log.read_text(errors="replace"), file=sys.stderr)
-
-
-_DIAG = bool(os.environ.get("CASA_DIAG"))
-
-
-@pytest.fixture(autouse=True)
-def _diag_watchdog() -> Iterator[None]:
-    """DIAG T-018: stivele tuturor thread-urilor dacă un test durează > 5 s."""
-    if _DIAG:
-        faulthandler.dump_traceback_later(5, repeat=True, file=sys.stderr)
-    yield
-    if _DIAG:
-        faulthandler.cancel_dump_traceback_later()
 
 
 def wait_for(
