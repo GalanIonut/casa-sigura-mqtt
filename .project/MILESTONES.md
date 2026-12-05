@@ -17,3 +17,15 @@
 - [x] README cu instalare pe ambele OS, demo, probleme frecvente
 - [x] Review final, merge `--no-ff` în `main` (cu aprobare), tag v0.1.0
 **Ramura:** m1-aplicatii
+
+## M2 — Executabile pentru demo · `ACTIV` · v0.2.0
+**Scop:** colegii rulează aplicația lor fără nicio instalare; brokerul Mosquitto rulează pe Mac-ul utilizatorului.
+**Spec:** `docs/superpowers/specs/2026-12-05-m2-executabile-design.md`
+**Plan:** `docs/superpowers/plans/2026-12-05-m2-executabile.md`
+**Definition of Done:**
+- [ ] 4 executabile (Casa, Ușa, Tablou, Centrală) pentru Windows (`.exe`) și macOS (`.app` în `.zip`)
+- [ ] Fiecare executabil verificat automat în CI (pornește și rămâne deschis)
+- [ ] Release GitHub v0.2.0 cu cele 8 fișiere
+- [ ] README: „Demo fără instalare”; CI-ul existent verde
+- [ ] Review final, merge `--no-ff` în `main` (cu aprobare), tag v0.2.0
+**Ramura:** m2-executabile
