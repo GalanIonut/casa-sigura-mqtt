@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gc
 import json
+import random
 import subprocess
 import sys
 import threading
@@ -15,13 +16,15 @@ import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import customtkinter as ctk
 import pytest
 
 from casa_sigura.common.config import BrokerSettings
-from casa_sigura.common.gui import BaseApp
+from casa_sigura.common.gui import GREEN, ORANGE, RED, BaseApp
 from casa_sigura.common.messages import STATUS_OFFLINE, STATUS_ONLINE, encode_reading
 from casa_sigura.common.mqtt_link import LinkEvent, MqttLink
 from casa_sigura.common.topics import Topics
+from casa_sigura.common.widgets import BarGraph, Led, StateIcon, Waveform, resolve
 from casa_sigura.launcher import APPS, Launcher, command_for
 from casa_sigura.publisher.app import CasaApp
 from casa_sigura.publisher.model import SCENARIOS, HouseState, PublishSettings, messages_for
@@ -207,6 +210,7 @@ def test_invalid_threshold_shows_error_and_keeps_value(settings_path: Path) -> N
         app.form.apply()
         assert app.form.error.cget("text") == ""
         assert app.ctrl.amb_max == 27.5
+        assert app.chart.thresholds["max ambient"][0] == 27.5  # linia punctată s-a mutat
     finally:
         app.on_close()
 
@@ -225,6 +229,55 @@ def test_unreachable_broker_does_not_freeze_gui(settings_path: Path) -> None:
         assert "reîncerc" in str(app.conn.status.cget("text"))
         app.conn.toggle()  # „Deconectare” oprește reîncercările
         assert app.conn.link_state == "disconnected" and app.link.active is False
+    finally:
+        app.on_close()
+
+
+# ---- elemente grafice (LED, bargraf, waveform, pictograme) ----------------------------------
+def test_widgets_draw_and_change_with_state(settings_path: Path) -> None:
+    app = UsaApp(settings_path=settings_path)
+    try:
+        host = ctk.CTkFrame(app)
+        host.grid(row=9, column=0, sticky="nsew")
+        led = Led(host, "Test", GREEN)
+        led.pack()
+        assert led.lit is False and led.fill_color != resolve(GREEN)
+        led.set(True)
+        assert led.fill_color == resolve(GREEN)
+        assert led.canvas.itemcget(led.dot, "fill") == resolve(GREEN)
+        led.set(True, RED)
+        assert led.canvas.itemcget(led.dot, "fill") == resolve(RED)
+
+        bar = BarGraph(host)
+        bar.pack(fill="x")
+        app.update()
+        bar.set(2850, 3500, ORANGE)
+        assert bar.fraction == pytest.approx(2850 / 3500)
+        assert "2850 W din 3500 W" in str(bar.caption.cget("text"))
+        assert len(bar.canvas.find_all()) == 3  # fundal, bară, limită
+        bar.set(0, 3500, GREEN)
+        assert len(bar.canvas.find_all()) == 2  # fără bară la 0 W
+
+        wave = Waveform(host, "Temperaturi", window_s=60)
+        wave.pack(fill="x")
+        wave.add_series("Ambient", GREEN)
+        wave.set_threshold("max", 30, RED)
+        for i in range(10):
+            wave.add("Ambient", 100.0 + i * 5, 20.0 + i)
+        app.update()
+        wave.redraw(145.0)
+        assert wave.drawn["Ambient"] == 10
+        wave.redraw(200.0)  # rămân doar punctele din ultimele 60 s (t = 140 și 145)
+        assert wave.drawn["Ambient"] == 2
+
+        icon = StateIcon(host)
+        icon.pack()
+        for kind in StateIcon.KINDS:
+            icon.show(kind, GREEN)
+            assert icon.kind == kind and icon.canvas.find_all()
+        with pytest.raises(ValueError):
+            icon.show("nimic", GREEN)
+        app.update()
     finally:
         app.on_close()
 
@@ -272,6 +325,96 @@ def test_publisher_publishes_status_initial_state_and_scenario(
     )
     assert app.water_slider.get() == pytest.approx(85.0)
     assert_no_internal_errors(app)
+
+
+@pytest.mark.broker
+def test_publisher_simulation_mode_publishes_new_random_values(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = CasaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    assert app.mode == "Simulare"  # modul implicit
+    app.rng = random.Random(5)
+    app.set_interval(1)
+    connect_app(app)
+    watcher = external(links, broker, [t.ambient])
+    values: list[float] = []
+
+    def collect(ev: LinkEvent) -> bool:
+        if ev.kind == "message":
+            values.append(json.loads(ev.payload)["valoare"])
+        return len(values) >= 4
+
+    wait_for(watcher, collect, pump=app.update, timeout=12)
+    assert len(set(values[1:])) >= 2  # după valoarea retained, vin citiri noi, diferite
+    # interfața arată valoarea nouă (sliderul are pas de 0,5 °C, eticheta e exactă)
+    assert f"{app.house.temp_ambient:.1f} °C" in str(app.amb_label.cget("text"))
+    assert app.amb_slider.get() == pytest.approx(app.house.temp_ambient, abs=0.5)
+    assert_no_internal_errors(app)
+
+
+@pytest.mark.broker
+def test_publisher_manual_mode_publishes_only_on_request(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = CasaApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    app.set_interval(1)
+    connect_app(app)
+    app.mode_button.set("Manual")
+    app.set_mode("Manual")
+    pump(app, timeout=0.3)
+    watcher = external(links, broker, [t.all_wildcard])
+    wait_for(watcher, lambda e: e.kind == "message", pump=app.update)  # valorile retained
+    pump(app, timeout=0.5)
+    drain(watcher)
+    before = (app.house.temp_ambient, app.house.temp_water)
+    app.rng = random.Random(9)
+    app.acquire_button.invoke()  # citire nouă, fără publicare
+    app.set_ambient(33.3)  # schimbare manuală, fără publicare
+    pump(app, timeout=2.5)  # peste două intervale: nimic periodic
+    assert [e for e in drain(watcher) if e.kind == "message"] == []
+    assert (app.house.temp_ambient, app.house.temp_water) != before
+    app.publish_button.invoke()
+    wait_for(
+        watcher,
+        lambda e: (
+            e.kind == "message"
+            and e.topic == t.ambient
+            and json.loads(e.payload)["valoare"] == 33.3
+        ),
+        pump=app.update,
+    )
+    assert "Achiziție nouă" in app.log.text()
+    pump(app, timeout=0.3)
+    drain(watcher)
+    app.apply_scenario("Supraîncălzire")  # în Manual, scenariul doar setează valorile
+    assert app.mode == "Manual"
+    app.conn.toggle()  # deconectare
+    pump(app, lambda: app.conn.link_state == "disconnected")
+    connect_app(app)  # la reconectare pleacă doar statusul
+    pump(app, timeout=1.0)
+    topics = {e.topic for e in drain(watcher) if e.kind == "message"}
+    assert topics <= {t.status}, topics
+    assert_no_internal_errors(app)
+
+
+def test_publisher_scenario_in_simulation_switches_to_loop(settings_path: Path) -> None:
+    app = CasaApp(settings_path=settings_path)
+    try:
+        assert app.mode == "Simulare"
+        app.apply_scenario("Supraîncălzire")
+        assert app.mode == "Buclă"
+        assert app.house.temp_ambient == 35.0
+        app.set_mode("Manual")
+        app.apply_scenario("Normal")
+        assert app.mode == "Manual"  # din Manual nu se schimbă modul
+        with pytest.raises(ValueError):
+            app.set_mode("Altceva")
+    finally:
+        app.on_close()
 
 
 @pytest.mark.broker
@@ -397,11 +540,16 @@ def test_usa_gui_locks_when_nobody_home(
     state = HouseState()
     _publish_state(pub, t, state)
     pump(app, lambda: "DESCUIATĂ" in app.indicator.text)
+    assert app.icon.kind == "lock_open"
+    assert not app.led_locked.lit
     SCENARIOS["Plecat de acasă"](state)
     _publish_state(pub, t, state)
     pump(app, lambda: "ÎNCUIATĂ" in app.indicator.text)
+    assert (app.icon.kind, app.icon.color) == ("lock_closed", GREEN)
+    assert app.led_locked.lit and not app.led_open.lit and not app.led_alarm.lit
     pub.publish(t.status, STATUS_OFFLINE)
     pump(app, lambda: "DECONECTATĂ" in str(app.house_label.cget("text")))
+    assert app.house_led.lit and app.house_led.on_color == RED
     pub.publish(t.usa, b"{gunoi")
     pump(app, lambda: "Mesaj invalid" in app.log.text())
     assert "ÎNCUIATĂ" in app.indicator.text
@@ -421,10 +569,13 @@ def test_usa_gui_alarm_when_door_left_open(
     pub = external(links, broker, [])
     pub.publish(t.usa, encode_reading("deschisa"))
     pump(app, lambda: "DESCHISĂ" in app.indicator.text)
+    assert app.icon.kind == "door_open" and app.led_open.lit
     pump(app, lambda: "ALARMĂ" in str(app.alarm_label.cget("text")), timeout=10)
+    assert app.led_alarm.lit
     pub.publish(t.usa, encode_reading("inchisa"))
     pump(app, lambda: "ÎNCUIATĂ" in app.indicator.text)
     assert app.alarm_label.cget("text") == ""
+    assert not app.led_alarm.lit and app.led_locked.lit
 
 
 @pytest.mark.broker
@@ -443,9 +594,15 @@ def test_tablou_gui_cuts_on_overload_and_reconnects(
         app,
         lambda: (
             len(app.rows) == 5
-            and "DECONECTAT" in str(app.rows["fier_de_calcat"].relay.cget("text"))
+            and "DECONECTAT" in str(app.rows["fier_de_calcat"].relay.label.cget("text"))
         ),
     )
+    relay = app.rows["fier_de_calcat"].relay
+    assert relay.lit and relay.on_color == RED
+    assert app.rows["aragaz"].house.lit  # pornit în casă
+    assert app.bar.value == app.ctrl.total_load_w()
+    assert app.bar.maximum == app.ctrl.max_power_w
+    assert app.led_overload.lit == (app.ctrl.total_load_w() > app.ctrl.max_power_w)
     assert str(app.rows["fier_de_calcat"].button.cget("state")) == "normal"
     app.rows["fier_de_calcat"].button.invoke()  # refuzat: ar depăși limita
     assert app.ctrl.consumers["fier_de_calcat"].conectat is False
@@ -456,7 +613,10 @@ def test_tablou_gui_cuts_on_overload_and_reconnects(
     app.rows["fier_de_calcat"].button.invoke()
     assert app.ctrl.consumers["fier_de_calcat"].conectat is True
     pump(app, timeout=0.2)
-    assert app.rows["fier_de_calcat"].relay.cget("text") == "● CONECTAT"
+    assert app.rows["fier_de_calcat"].relay.label.cget("text") == "CONECTAT"
+    assert app.rows["fier_de_calcat"].relay.on_color == GREEN
+    assert not app.rows["aragaz"].house.lit
+    assert app.bar.value == app.ctrl.total_load_w() == 2150  # 150 W + fierul reconectat
     assert_no_internal_errors(app)
 
 
@@ -468,16 +628,31 @@ def test_centrala_gui_stops_on_overheat_and_house_offline(
     app = CentralaApp(settings=broker.settings, settings_path=settings_path)
     opened.append(app)
     assert "OPRITĂ" in app.indicator.text  # fără date
+    assert app.led_missing.lit and app.icon.kind == "flame_off"
     connect_app(app)
     pub = external(links, broker, [])
     pub.publish(t.status, STATUS_ONLINE)
     state = HouseState()
     _publish_state(pub, t, state)
     pump(app, lambda: "PORNITĂ" in app.indicator.text)
+    assert app.icon.kind == "flame_on" and app.led_burner.lit
+    assert not app.led_missing.lit and not app.led_overheat.lit
+    pump(app, lambda: app.chart.drawn.get("Ambient", 0) >= 1)
+    assert app.chart.series["Apă caldă"][0].last == state.temp_water
+    pub.publish(t.ambient, b'{"valoare": 1.7e308}')  # finit, dar absurd
+    pump(app, lambda: "OPRITĂ" in app.indicator.text)
+    assert app.led_overheat.lit and app.icon.kind == "flame_off"
+    assert app.chart.last["Ambient"] == 150.0  # desenat la marginea graficului
+    pub.publish(t.ambient, b'{"valoare": "multe grade"}')
+    pump(app, lambda: "Mesaj invalid" in app.log.text())
+    assert app.chart.last["Ambient"] == 150.0
+    assert_no_internal_errors(app)
     SCENARIOS["Supraîncălzire"](state)
     _publish_state(pub, t, state)
     pump(app, lambda: "OPRITĂ" in app.indicator.text)
     assert "peste" in str(app.reason_label.cget("text"))
+    assert app.led_overheat.lit and not app.led_burner.lit
+    assert app.chart.drawn["Ambient"] >= 2
     SCENARIOS["Normal"](state)
     _publish_state(pub, t, state)
     pump(app, lambda: "PORNITĂ" in app.indicator.text)
@@ -502,3 +677,28 @@ def test_subscriber_gui_recovers_after_broker_restart(
     pub = external(links, broker, [])
     _publish_state(pub, t, HouseState())
     pump(app, lambda: "PORNITĂ" in app.indicator.text)
+
+
+@pytest.mark.broker
+def test_subscriber_logs_every_received_message_with_filter(
+    broker: Broker, settings_path: Path, opened: list[BaseApp], links: list[MqttLink]
+) -> None:
+    t = Topics(broker.settings.prefix)
+    app = TablouApp(settings=broker.settings, settings_path=settings_path)
+    opened.append(app)
+    assert app.log.show_messages  # implicit, jurnalul arată fiecare mesaj
+    connect_app(app)
+    pub = external(links, broker, [])
+    pub.publish(t.consum("aragaz"), b'{"pornit": true, "putere_w": 1500, "ts": "x"}')
+    pump(app, lambda: "Primit consum/aragaz: pornit, 1500 W" in app.log.text())
+    assert app.log.messages_box is not None
+    app.log.messages_box.deselect()  # doar evenimente
+    pub.publish(t.consum("tv"), b'{"pornit": true, "putere_w": 150}')
+    pump(app, lambda: "tv" in app.ctrl.consumers)
+    pump(app, timeout=0.3)
+    assert "Primit consum/tv" not in app.log.text()
+    casa = CasaApp(settings_path=settings_path)
+    try:
+        assert casa.log.messages_box is None  # publisher-ul nu are filtrul
+    finally:
+        casa.on_close()

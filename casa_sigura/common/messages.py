@@ -123,3 +123,43 @@ def parse_status_online(payload: bytes) -> bool | None:
     if text == "offline":
         return False
     return None
+
+
+MAX_DESCRIBED = 80
+_UNITS = {"C": "°C"}
+
+
+def _show(value: Any) -> str:
+    if isinstance(value, bool):
+        return "da" if value else "nu"
+    return str(value)
+
+
+def describe_message(topic: str, payload: bytes, prefix: str = "") -> str:
+    """O linie de jurnal pentru un mesaj primit: ce topic și ce valori conține.
+
+    Ex.: `temperatura/ambient = 23.5 °C (trimis 12:00:01)`,
+    `consum/aragaz: pornit, 1500 W`, `status: online`.
+    """
+    short = topic.removeprefix(prefix + "/") if prefix else topic
+    data = _decode_json(payload)
+    if data is _MISSING:
+        if not payload.strip():
+            return f"{short}: (mesaj gol)"
+        return f"{short}: (date binare, {len(payload)} octeți)"
+    if not isinstance(data, dict):
+        text = _show(data)
+        return f"{short}: {text[:MAX_DESCRIBED]}"
+    if "pornit" in data:
+        stare = "pornit" if data.get("pornit") is True else "oprit"
+        text = f"{short}: {stare}, {_show(data.get('putere_w', '?'))} W"
+    elif "valoare" in data:
+        unit = data.get("unitate")
+        unit_txt = f" {_UNITS.get(str(unit), str(unit))}" if unit else ""
+        text = f"{short} = {_show(data['valoare'])}{unit_txt}"
+    else:
+        text = f"{short}: {json.dumps(data, ensure_ascii=False)}"
+    ts = data.get("ts")
+    if isinstance(ts, str) and len(ts) >= 19 and ts[10] == "T":
+        text += f" (trimis {ts[11:19]})"
+    return text[: MAX_DESCRIBED + 25]

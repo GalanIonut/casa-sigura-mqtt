@@ -7,6 +7,7 @@ from casa_sigura.common.messages import (
     STATUS_OFFLINE,
     STATUS_ONLINE,
     ConsumerReading,
+    describe_message,
     encode_consumer,
     encode_reading,
     parse_bool,
@@ -111,3 +112,35 @@ def test_status_parsing() -> None:
     assert parse_status_online(STATUS_OFFLINE) is False
     assert parse_status_online(b"poate") is None
     assert not math.isnan(0.0)
+
+
+# ---- descrierea mesajelor pentru jurnal ------------------------------------------------
+@pytest.mark.parametrize(
+    ("topic", "payload", "expected"),
+    [
+        (
+            "idi13/casa1/temperatura/ambient",
+            b'{"valoare": 23.5, "unitate": "C", "ts": "2026-12-05T12:00:01"}',
+            "temperatura/ambient = 23.5 °C (trimis 12:00:01)",
+        ),
+        (
+            "idi13/casa1/consum/aragaz",
+            b'{"pornit": true, "putere_w": 1500, "ts": "2026-12-05T12:00:02"}',
+            "consum/aragaz: pornit, 1500 W (trimis 12:00:02)",
+        ),
+        ("idi13/casa1/consum/tv", b'{"pornit": false, "putere_w": 150}', "consum/tv: oprit, 150 W"),
+        ("idi13/casa1/prezenta", b'{"valoare": false}', "prezenta = nu"),
+        ("idi13/casa1/usa/stare", b'{"valoare": "deschisa"}', "usa/stare = deschisa"),
+        ("idi13/casa1/status", b"online", "status: online"),
+        ("idi13/casa1/usa/stare", b"", "usa/stare: (mesaj gol)"),
+        ("idi13/casa1/usa/stare", b"\xff\xfe", "usa/stare: (date binare, 2 octeți)"),
+        ("idi13/casa1/x", b'{"a": 1}', 'x: {"a": 1}'),
+    ],
+)
+def test_describe_message(topic: str, payload: bytes, expected: str) -> None:
+    assert describe_message(topic, payload, "idi13/casa1") == expected
+
+
+def test_describe_message_truncates_long_text() -> None:
+    text = describe_message("t", b"a" * 500)
+    assert len(text) < 120

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import random
 import time
 import tkinter as tk
 from collections.abc import Iterable
@@ -18,12 +19,15 @@ from casa_sigura.common.messages import STATUS_OFFLINE, STATUS_ONLINE
 from casa_sigura.publisher.model import (
     AMBIENT_RANGE,
     INTERVAL_RANGE,
+    MODE_HELP,
+    MODES,
     SCENARIOS,
     SENSOR_LABELS,
     SENSORS,
     WATER_RANGE,
     HouseState,
     PublishSettings,
+    acquire,
     messages_for,
 )
 
@@ -45,6 +49,8 @@ class CasaApp(BaseApp):
         self._pending: set[str] = set()
         self._debounce_id: str | None = None
         self.sent_count = 0
+        self.mode = MODES[0]
+        self.rng = random.Random()
         super().__init__(settings, settings_path)
 
     # ---- interfață --------------------------------------------------------------------
@@ -125,8 +131,19 @@ class CasaApp(BaseApp):
         self.total_label = ctk.CTkLabel(sensors, text="", font=bold)
         self.total_label.pack(anchor="w", padx=10, pady=(6, 10))
 
-        # „Specificul interogării” — cum se publică
+        # Opțiunile datelor publicate: modul de lucru, intervalul, QoS, retain, senzorii incluși
         ctk.CTkLabel(right, text="Publicare", font=bold).pack(anchor="w", padx=10, pady=(8, 2))
+        mode_row = ctk.CTkFrame(right, fg_color="transparent")
+        mode_row.pack(anchor="w", padx=10, pady=(2, 0))
+        ctk.CTkLabel(mode_row, text="Mod de lucru:").pack(side="left", padx=(0, 6))
+        self.mode_button = ctk.CTkSegmentedButton(
+            mode_row, values=list(MODES), command=lambda v: self.set_mode(str(v))
+        )
+        self.mode_button.pack(side="left")
+        self.mode_help = ctk.CTkLabel(
+            right, text="", wraplength=360, justify="left", anchor="w", text_color=BLUE
+        )
+        self.mode_help.pack(anchor="w", padx=10, pady=(2, 6))
         self.interval_label = ctk.CTkLabel(right, text="")
         self.interval_label.pack(anchor="w", padx=10)
         self.interval_slider = ctk.CTkSlider(
@@ -160,9 +177,16 @@ class CasaApp(BaseApp):
             )
             box.pack(anchor="w", padx=20, pady=2)
             self.active_boxes[key] = box
-        ctk.CTkButton(right, text="Publică acum", command=lambda: self.publish_all("manual")).pack(
-            anchor="w", padx=10, pady=10
+        actions = ctk.CTkFrame(right, fg_color="transparent")
+        actions.pack(anchor="w", padx=10, pady=10)
+        self.acquire_button = ctk.CTkButton(
+            actions, text="Achiziție nouă", width=140, command=self.new_acquisition
         )
+        self.acquire_button.pack(side="left")
+        self.publish_button = ctk.CTkButton(
+            actions, text="Publică acum", width=140, command=lambda: self.publish_all("manual")
+        )
+        self.publish_button.pack(side="left", padx=8)
 
         self.stats_label = ctk.CTkLabel(right, text="Mesaje trimise: 0", anchor="w")
         self.stats_label.pack(anchor="w", padx=10, pady=(0, 10))
@@ -178,6 +202,8 @@ class CasaApp(BaseApp):
         for slug, sw in self.consumer_switches.items():
             self._set_switch(sw, s.consumers.get(slug, False))
         self.interval_slider.set(p.interval_s)
+        self.mode_button.set(self.mode)
+        self.mode_help.configure(text=MODE_HELP[self.mode])
         self.qos_button.set(str(p.qos))
         self._set_switch(self.retain_box, p.retain)
         for key, box in self.active_boxes.items():
@@ -243,26 +269,65 @@ class CasaApp(BaseApp):
         stare = "activ" if active else "inactiv (nu se mai publică)"
         self.log_info(f"Senzor {SENSOR_LABELS[key]}: {stare}.")
 
+    def set_mode(self, mode: str) -> None:
+        if mode not in MODES:
+            raise ValueError(f"Mod necunoscut: {mode}")
+        self.mode = mode
+        self.mode_button.set(mode)
+        self.mode_help.configure(text=MODE_HELP[mode])
+        self._last_periodic = time.monotonic()
+        if mode == "Manual":
+            self._drop_pending()  # între Simulare și Buclă, o modificare în curs tot pleacă
+        self.log_info(f"Mod de lucru: {mode}. {MODE_HELP[mode]}")
+
+    def new_acquisition(self) -> None:
+        """O nouă citire de la „senzori” (valori aleatoare). În Manual nu se publică singură."""
+        acquire(self.house, self.rng)
+        self.refresh_widgets()
+        h = self.house
+        self.log_info(
+            f"Achiziție nouă: {h.temp_ambient:.1f} °C ambient, {h.temp_water:.1f} °C apă, "
+            f"ușă {'deschisă' if h.door_open else 'închisă'}, "
+            f"{'cineva acasă' if h.present else 'nimeni acasă'}."
+        )
+        self._queue(SENSORS)
+
     def apply_scenario(self, name: str) -> None:
+        if self.mode == "Simulare":
+            # Altfel, următoarea achiziție aleatoare ar strica valorile scenariului.
+            self.set_mode("Buclă")
         SCENARIOS[name](self.house)
         self.refresh_widgets()
+        if self.mode == "Manual":
+            self.log_info(f"Scenariu aplicat: {name}. Se trimite cu „Publică acum”.")
+            return
         self.log_info(f"Scenariu aplicat: {name}.")
         self.publish_all(f"scenariu „{name}”")
 
     # ---- publicare --------------------------------------------------------------------
     def _queue(self, sensors: Iterable[str]) -> None:
-        """Debounce: tragerea unui slider nu inundă brokerul."""
+        """Debounce: tragerea unui slider nu inundă brokerul. În Manual nu se publică nimic."""
+        if self.mode == "Manual":
+            return
         self._pending.update(sensors)
         if self._debounce_id is None and not self._closing:
             self._debounce_id = self.after(DEBOUNCE_MS, self._flush)
 
+    def _drop_pending(self) -> None:
+        if self._debounce_id is not None:
+            with contextlib.suppress(tk.TclError, ValueError):
+                self.after_cancel(self._debounce_id)
+            self._debounce_id = None
+        self._pending.clear()
+
     def _flush(self) -> None:
         self._debounce_id = None
         sensors, self._pending = self._pending, set()
-        self._publish(sensors, None)
+        if sensors:
+            self._publish(sensors, None)
 
     def publish_all(self, reason: str) -> int:
-        self._pending.clear()
+        self._drop_pending()
         return self._publish(SENSORS, reason)
 
     def _publish(self, sensors: Iterable[str], reason: str | None) -> int:
@@ -277,7 +342,7 @@ class CasaApp(BaseApp):
             for m in msgs:
                 short = m.topic.removeprefix(self.topics.prefix + "/")
                 self.log_info(f"Trimis {short}: {m.payload.decode('utf-8')}")
-        elif ok and reason != "periodic":
+        elif ok and reason not in ("periodic", "simulare"):
             self.log_info(f"Publicat {ok} mesaje ({reason}).")
         return ok
 
@@ -287,16 +352,27 @@ class CasaApp(BaseApp):
 
     def on_connected(self) -> None:
         self.link.publish(self.topics.status, STATUS_ONLINE, qos=1, retain=True)
-        self.publish_all("stare inițială")
         self._last_periodic = time.monotonic()
+        if self.mode == "Manual":  # în Manual valorile pleacă doar cu „Publică acum”
+            self.log_info("Mod Manual: valorile se trimit cu „Publică acum”.")
+            return
+        self.publish_all("stare inițială")
 
     def before_disconnect(self) -> None:
         # Last Will NU se trimite la o deconectare curată → anunțăm explicit.
         self.link.publish(self.topics.status, STATUS_OFFLINE, qos=1, retain=True, wait_s=2.0)
 
     def on_tick(self, now: float) -> None:
-        if self.link.connected and now - self._last_periodic >= self.pub.interval_s:
-            self._last_periodic = now
+        if self.mode == "Manual" or not self.link.connected:
+            return
+        if now - self._last_periodic < self.pub.interval_s:
+            return
+        self._last_periodic = now
+        if self.mode == "Simulare":
+            acquire(self.house, self.rng)
+            self.refresh_widgets()
+            self.publish_all("simulare")
+        else:
             self.publish_all("periodic")
 
     def on_close(self) -> None:

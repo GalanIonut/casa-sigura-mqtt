@@ -4,16 +4,16 @@
 
 **Actualizat:** 2026-12-05
 **Versiune curentă:** v0.2.0
-**Ramura:** main
+**Ramura:** m3-precizari
 
 ## Milestone activ
-Niciunul — M2 `GATA` (v0.2.0, GitHub Release cu 8 executabile). Următorul milestone se alege cu utilizatorul.
+M3 — Conformitate cu „Precizări proiect IDI” (vezi `MILESTONES.md`, plan `docs/superpowers/plans/2026-12-05-m3-precizari.md`).
 
 ## Sarcina în lucru (una singură)
-Niciuna.
+Niciuna. M3 e gata pe `m3-precizari` (v0.3.0 în cod) și așteaptă aprobarea pentru merge.
 
 ## Pasul următor exact
-Alege cu utilizatorul următorul lucru: minorele amânate din review-ul M2 (BACKLOG „Mai târziu”) sau un milestone nou.
+Cu aprobarea utilizatorului: merge `m3-precizari` → `main` (`--no-ff`), tag `v0.3.0`, push `main` și tag (tag-ul pornește workflow-ul Release cu executabilele). Verifică întâi că ultimul CI pe `m3-precizari` e verde (`gh run list --branch m3-precizari`).
 
 ## Blocaje / întrebări deschise
 - Testul manual în rețea (executabil pe alt laptop → broker pe Mac) e la utilizator; Claude nu l-a rulat.
@@ -21,6 +21,9 @@ Alege cu utilizatorul următorul lucru: minorele amânate din review-ul M2 (BACK
 - De întrebat profesorul: rolurile publisher/subscriber par inversate în enunț (secțiunea 7 din spec).
 
 ## Ultimele lucruri făcute
+- 2026-12-05: T-024 și T-026 gata: widget-urile în cei 3 subscriberi, verificare vizuală pe Mac (2 defecte de aranjare la Centrală reparate), README/spec/CHANGELOG, v0.3.0; review (opus): 0 critice, 2 importante reparate (Manual publica la reconectare și la scenarii; o valoare extremă bloca indicatorii Centralei), apoi APROBAT; 205 teste, ruff și mypy verzi; CI verde pe 3 OS.
+- 2026-12-05: T-022…T-025 gata pe `m3-precizari`: modurile Simulare/Buclă/Manual cu date aleatoare, widget-uri desenate (LED, bargraf, waveform, pictograme), integrate în cei 3 subscriberi, jurnal cu fiecare mesaj primit; 204 teste, ruff și mypy verzi.
+- 2026-12-05: PDF-ul „Precizări proiect IDI” comparat cu v0.2.0: 7 lipsuri; utilizatorul a aprobat M3.
 - 2026-12-05: merge `m2-executabile` → `main` (`--no-ff`), tag v0.2.0, cu aprobarea utilizatorului; 178 de teste, ruff și mypy verzi pe rezultat; Release v0.2.0 publicat cu cele 8 executabile.
 - 2026-12-05: M2 implementat pe `m2-executabile`: `build_tools/` + PyInstaller (4 `.app` locale OK), workflow Release verde pe Windows și macOS (8 executabile verificate), README „Demo fără instalare”, v0.2.0; review final (opus): 0 critice, 2 importante reparate.
 - 2026-12-05: M2 planificat — 4 executabile Windows/macOS prin PyInstaller și CI; brokerul Mosquitto rămâne pe Mac-ul utilizatorului (spec + plan aprobate de utilizator).

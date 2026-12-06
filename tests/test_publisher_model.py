@@ -1,11 +1,15 @@
 import json
+import random
 
 from casa_sigura.common.topics import Topics
 from casa_sigura.publisher.model import (
     SCENARIOS,
     SENSORS,
+    SIM_AMBIENT_RANGE,
+    SIM_WATER_RANGE,
     HouseState,
     PublishSettings,
+    acquire,
     messages_for,
 )
 from casa_sigura.subscribers.centrala.logic import BoilerController
@@ -105,3 +109,65 @@ def test_scenario_overload_trips_panel() -> None:
     _feed(p, messages_for(s, PublishSettings(), T))
     assert p.total_load_w() <= 3500
     assert p.consumers["fier_de_calcat"].conectat is False
+
+
+# ---- achiziție aleatoare (modul Simulare) -----------------------------------------------
+def test_acquire_stays_in_measurement_domain() -> None:
+    rng = random.Random(1)
+    s = HouseState()
+    for _ in range(2000):
+        acquire(s, rng)
+        assert SIM_AMBIENT_RANGE[0] <= s.temp_ambient <= SIM_AMBIENT_RANGE[1]
+        assert SIM_WATER_RANGE[0] <= s.temp_water <= SIM_WATER_RANGE[1]
+        assert s.consumers["frigider"] is True
+
+
+def test_acquire_changes_values_in_small_steps() -> None:
+    rng = random.Random(2)
+    s = HouseState()
+    seen_amb, seen_door, seen_consumers = set(), set(), set()
+    for _ in range(300):
+        before = (s.temp_ambient, s.temp_water)
+        acquire(s, rng)
+        assert abs(s.temp_ambient - before[0]) <= 1.5 + 1e-9
+        assert abs(s.temp_water - before[1]) <= 4.0 + 1e-9
+        seen_amb.add(s.temp_ambient)
+        seen_door.add(s.door_open)
+        seen_consumers.add(tuple(sorted(s.consumers.items())))
+    assert len(seen_amb) > 50  # chiar se schimbă
+    assert seen_door == {True, False}
+    assert len(seen_consumers) > 5
+
+
+def test_acquire_is_deterministic_with_seed() -> None:
+    a, b = HouseState(), HouseState()
+    ra, rb = random.Random(42), random.Random(42)
+    for _ in range(50):
+        acquire(a, ra)
+        acquire(b, rb)
+    assert a == b
+
+
+def test_acquire_brings_out_of_range_values_back_into_domain() -> None:
+    s = HouseState(temp_ambient=55.0, temp_water=99.0)
+    acquire(s, random.Random(3))
+    assert s.temp_ambient <= SIM_AMBIENT_RANGE[1]
+    assert s.temp_water <= SIM_WATER_RANGE[1]
+
+
+def test_random_data_drives_subscribers_without_errors() -> None:
+    """O oră de date aleatoare (720 de cicluri) prin logica celor 3 subscriberi."""
+    rng = random.Random(7)
+    s = HouseState()
+    d, p, b = DoorController(), PanelController(), BoilerController()
+    now = 0.0
+    for _ in range(720):
+        acquire(s, rng)
+        msgs = messages_for(s, PublishSettings(), T)
+        for ctrl in (d, p, b):
+            _feed(ctrl, msgs, now)
+        d.tick(now)
+        b.tick(now)
+        assert p.total_load_w() <= p.max_power_w  # tabloul ține mereu sarcina sub limită
+        now += 5.0
+    assert b.ambient is not None and b.water is not None

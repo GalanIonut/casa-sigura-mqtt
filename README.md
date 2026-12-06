@@ -12,12 +12,22 @@ O casă simulată publică valorile senzorilor. Trei dispozitive de siguranță,
 
 | Aplicație | Rol MQTT | Ce face |
 |---|---|---|
-| Casa | publisher | Panou cu senzori simulați: temperatura camerei, temperatura apei calde, ușa, prezența în casă și consumatorii electrici. Valorile, intervalul de publicare, QoS-ul, retain-ul și senzorii activi se setează din interfață. Butoanele de scenarii pregătesc situațiile din demo. |
+| Casa | publisher | Panou cu senzori simulați: temperatura camerei, temperatura apei calde, ușa, prezența în casă și consumatorii electrici. Are trei moduri de lucru. În Simulare face la fiecare interval o achiziție nouă, cu valori aleatoare, și o publică. În Buclă republică valorile curente. În Manual nu publică nimic singură: „Achiziție nouă” citește senzorii, iar „Publică acum” trimite valorile. Intervalul, QoS-ul, retain-ul și senzorii activi se setează din interfață, iar butoanele de scenarii pregătesc situațiile din demo. |
 | Ușa | subscriber | Încuie automat ușa când e închisă și nu e nimeni acasă. Dacă ușa rămâne deschisă prea mult, dă alarmă și o încuie imediat ce se închide. Are și butoane manuale „Descuie” și „Încuie”. |
 | Tablou electric | subscriber | La suprasarcină deconectează automat consumatorii, începând cu cel mai mare. Când pleacă toată lumea, îi deconectează pe toți cei porniți. Consumatorii esențiali (implicit frigiderul) rămân alimentați. Reconectarea poate fi manuală sau automată. |
 | Centrală | subscriber | Oprește centrala când temperatura camerei trece de 30 °C sau cea a apei calde trece de 75 °C și o repornește cu histerezis. Se oprește preventiv (fail-safe) și când nu mai primește date sau când casa se deconectează. |
 
-Fiecare subscriber are praguri reglabile din interfață, un indicator mare de stare, starea casei (online sau offline) și un jurnal de evenimente.
+Fiecare subscriber are praguri reglabile din interfață, un indicator mare de stare, LED-uri și un jurnal. LED-ul „Casa” e verde cât casa e online, roșu după ce s-a deconectat și stins până sosește primul mesaj de stare. Jurnalul scrie o linie pentru fiecare mesaj primit, cu ora lui, și una pentru fiecare eveniment. După ce scoți bifa „Toate mesajele primite”, jurnalul mai scrie doar evenimentele.
+
+### Ce se vede în ferestre
+
+| Fereastră | Pictogramă de stare | LED-uri | Grafic |
+|---|---|---|---|
+| Ușa | lacăt închis, lacăt deschis sau ușă deschisă | Încuiată, Ușă deschisă, Alarmă, Casa | nu are |
+| Tablou electric | nu are | Suprasarcină, Casa și, pe fiecare consumator, „pornit în casă” și releul (verde conectat, roșu deconectat) | bargraf cu puterea totală față de limită, marcată cu o linie roșie |
+| Centrală | flacără aprinsă sau flacără tăiată | Arzător, Supraîncălzire, Date lipsă, Casa | temperatura camerei și a apei din ultimele 3 minute, cu pragurile desenate punctat |
+
+Pictogramele, LED-urile și graficele sunt desenate din cod, fără fișiere de imagine, deci arată la fel pe Windows și pe macOS.
 
 ## Arhitectură
 
@@ -160,11 +170,12 @@ mosquitto_sub -h <IP_BROKER> -t "idi13/#" -v
 ## Scenariu de demo (4 laptopuri)
 
 1. Laptopul 1 pornește brokerul și Casa. Laptopurile 2, 3 și 4 pornesc câte un subscriber, din cod sau din [executabile](#demo-fără-instalare-executabile), și se conectează la IP-ul laptopului 1.
-2. Supraîncălzire (buton în Casa): Centrala trece pe OPRITĂ. După butonul Normal, repornește.
-3. Plecat de acasă: Ușa se încuie, iar Tabloul deconectează tot ce e pornit în afară de frigider, adică televizorul în acest scenariu. Orice consumator pornit cât casa e goală este deconectat imediat.
-4. Suprasarcină (fier de călcat, aragaz, aer condiționat și frigider: 4850 W, peste limita de 3500 W): Tabloul deconectează fierul de călcat, cel mai mare consumator, și rămân 2850 W.
-5. Ușă lăsată deschisă: deschide ușa din Casa și așteaptă pragul de 30 s (se poate micșora din Ușa). Apare alarma.
-6. Casa iese din rețea: închide fereastra Casa. Toți subscriberii afișează „Casa: DECONECTATĂ”, iar centrala se oprește preventiv.
+2. Casa pornește în modul Simulare: valorile se schimbă singure la fiecare interval, iar graficul Centralei le urmărește. Un buton de scenariu trece Casa în modul Buclă, ca valorile scenariului să rămână fixe.
+3. Supraîncălzire (buton în Casa): Centrala trece pe OPRITĂ. După butonul Normal, repornește.
+4. Plecat de acasă: Ușa se încuie, iar Tabloul deconectează tot ce e pornit în afară de frigider, adică televizorul în acest scenariu. Orice consumator pornit cât casa e goală este deconectat imediat.
+5. Suprasarcină (fier de călcat, aragaz, aer condiționat și frigider: 4850 W, peste limita de 3500 W): Tabloul deconectează fierul de călcat, cel mai mare consumator, și rămân 2850 W.
+6. Ușă lăsată deschisă: deschide ușa din Casa și așteaptă pragul de 30 s (se poate micșora din Ușa). Apare alarma.
+7. Casa iese din rețea: închide fereastra Casa. Toți subscriberii afișează „Casa: DECONECTATĂ”, iar centrala se oprește preventiv.
 
 Dacă rețeaua facultății blochează conexiunile între laptopuri, conectați toate laptopurile la hotspotul unui telefon.
 
@@ -193,7 +204,8 @@ Dacă rețeaua facultății blochează conexiunile între laptopuri, conectați 
 ```
 casa_sigura/
   __main__.py         lansatorul (python -m casa_sigura)
-  common/             configurare, topicuri, mesaje, client MQTT, componente GUI comune
+  common/             configurare, topicuri, mesaje, client MQTT, componente GUI comune,
+                      LED-uri, pictograme și grafice (widgets.py, calculele în chart.py)
   publisher/          aplicația „Casa”: model.py (logica) + app.py (interfața)
   subscribers/
     usa/              logic.py (reguli) + app.py (interfața)
@@ -214,7 +226,7 @@ Python 3.11+, [paho-mqtt](https://pypi.org/project/paho-mqtt/) 2.x, [CustomTkint
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m pytest          # 169 de teste
+.venv/bin/python -m pytest          # 205 teste
 .venv/bin/python -m ruff check .    # lint
 .venv/bin/python -m ruff format .   # formatare
 .venv/bin/python -m mypy            # verificare tipuri
