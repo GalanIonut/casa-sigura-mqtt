@@ -36,6 +36,7 @@
 ## Mai târziu (idei noi — nu se încep până nu sunt mutate într-un milestone)
 - Senzor de fum/gaz + al 5-lea subscriber.
 - Autentificare/TLS pe broker.
-- Istoric/grafice ale valorilor.
+- Istoric al valorilor (graficul Centralei acoperă acum doar ultimele 3 minute).
+- Minore amânate din review-ul M3: culorile pânzelor nu urmează o schimbare de temă luminoasă/întunecată făcută cât rulează aplicația; legenda graficului arată valoarea limitată la -50…150 °C, fără să spună că e în afara domeniului; testele de mod apelează `set_mode` direct, nu prin comutator.
 - Broker MQTT integrat în Python (fără instalare Mosquitto) și lansator împachetat (respinse pentru M2).
 - Minore amânate din review-ul M2: filtrul `paths` din `release.yml` fără `casa_sigura/**`, `requirements.txt`, `pyproject.toml`; note de release goale dacă lipsește secțiunea din CHANGELOG; bundle id/versiune în Info.plist; teste pentru codurile de ieșire din `build.main()`/`smoke.main()`; verificarea de 10 s nu prinde excepțiile din callback-urile Tk.
